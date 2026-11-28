@@ -92,6 +92,12 @@ button:focus-visible{outline:3px solid var(--near);outline-offset:2px}
 .brand .tile{--t:clamp(30px,calc((min(100vw,480px) - 32px - 42px) / 8),48px);border-radius:7px}
 .tag{margin:0;text-align:center;color:var(--dim)}
 .group{display:flex;flex-direction:column;gap:8px}
+.ghead{display:flex;align-items:center;gap:8px}
+.qbtn{width:22px;height:22px;border-radius:50%;border:0;padding:0;background:transparent;box-shadow:inset 0 0 0 2px var(--dim);color:var(--dim);font:700 13px/1 var(--font-body);cursor:pointer}
+.qbtn:focus-visible{outline:3px solid var(--near);outline-offset:2px}
+.panel dl{margin:0;display:flex;flex-direction:column;gap:10px}
+.panel dt{font-weight:700}
+.panel dd{margin:2px 0 0;color:var(--dim)}
 .group h2{margin:0;font:700 12px/1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
 .seg button{
@@ -260,7 +266,7 @@ input{-webkit-user-select:text;user-select:text}
     </div>
 
     <div class="group">
-      <h2 data-i18n="h_strictmode"></h2>
+      <div class="ghead"><h2 data-i18n="h_strictmode"></h2><button type="button" class="qbtn" id="strictHelp" data-i18n-aria="strict_help_title">?</button></div>
       <div class="opts" id="segStrict"></div>
     </div>
 
@@ -302,6 +308,20 @@ input{-webkit-user-select:text;user-select:text}
     </div>
     <div class="kb" id="kb"></div>
   </section>
+</div>
+
+<div class="overlay" id="dlgStrict" hidden>
+  <div class="panel" role="dialog" aria-modal="true" data-i18n-aria="strict_help_title">
+    <h2 data-i18n="strict_help_title"></h2>
+    <p data-i18n="strict_intro"></p>
+    <dl>
+      <div><dt>🙂 <span data-i18n="st_normal"></span></dt><dd data-i18n="strict_normal"></dd></div>
+      <div><dt>😬 <span data-i18n="s_easy"></span></dt><dd data-i18n="strict_easy"></dd></div>
+      <div><dt>💀 <span data-i18n="s_hard"></span></dt><dd data-i18n="strict_hard"></dd></div>
+    </dl>
+    <p data-i18n="strict_note"></p>
+    <div class="btns"><button type="button" class="btn primary" data-close="dlgStrict" data-i18n="got_it"></button></div>
+  </div>
 </div>
 
 <div class="overlay" id="dlgHelp" hidden>
@@ -406,6 +426,10 @@ input{-webkit-user-select:text;user-select:text}
       <button type="button" class="btn small tgl" id="hapBtn" aria-pressed="false"></button>
     </div>
     <div class="setrow">
+      <div class="lbl"><span data-i18n="set_kbhints"></span><small data-i18n="set_kbhints_note"></small></div>
+      <button type="button" class="btn small tgl" id="kbhBtn" aria-pressed="false"></button>
+    </div>
+    <div class="setrow">
       <div class="lbl"><span data-i18n="set_keyboard"></span><small data-i18n="set_keyboard_note"></small></div>
       <button type="button" class="btn small tgl" id="nativeBtn" aria-pressed="false"></button>
     </div>
@@ -446,7 +470,7 @@ input{-webkit-user-select:text;user-select:text}
   function answerList(lang, n) { var k = lang + n; return answerCache[k] || (answerCache[k] = DATA[lang].answers[n].split(' ')); }
 
   /* ---------- Prefs ---------- */
-  var prefs = Object.assign({ n: 5, mode: null, secs: 0, strict: 'easy', strictOn: false, sound: false, haptics: true, native: false, skin: null, lang: null }, store.get('lingo.prefs', {}));
+  var prefs = Object.assign({ n: 5, mode: null, secs: 0, strict: 'easy', strictOn: false, sound: false, haptics: true, kbHints: true, native: false, skin: null, lang: null }, store.get('lingo.prefs', {}));
   if (['charcoal', 'paper', 'forest'].indexOf(prefs.skin) === -1) {
     prefs.skin = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'paper' : 'charcoal';
   }
@@ -486,6 +510,10 @@ input{-webkit-user-select:text;user-select:text}
       sound: 'Sound: {v}', keyboard: 'Phone keyboard: {v}', on: 'on', off: 'off',
       menu: 'Menu', per_guess: '{s}s per guess', letters_mode: '{n} letters \u00B7 {m}',
       ph_native: 'Type or dictate a letter or word', enter: 'Enter', del: 'Delete',
+      strict_help_title: 'Strict mode', strict_intro: "Decides what happens when you submit something that isn't a real word.",
+      strict_normal: "A word that doesn't exist is refused, and you simply try again.", strict_easy: "A word that doesn't exist costs you that guess; the row is spent.", strict_hard: "A word that doesn't exist ends the game.",
+      strict_note: 'A word that is too short just shakes and never costs anything.',
+      set_kbhints: 'Keyboard colours', set_kbhints_note: 'Colour the letters you have already tried',
       help_title: 'How to play',
       help1: 'The first letter is given. Find the word in 6 guesses.',
       help2: '<span class="mini-tile ok">A</span> right letter, right place. It stays in your next row as a hint.',
@@ -518,6 +546,10 @@ input{-webkit-user-select:text;user-select:text}
       sound: 'Son : {v}', keyboard: 'Clavier du téléphone : {v}', on: 'oui', off: 'non',
       menu: 'Menu', per_guess: '{s}s par essai', letters_mode: '{n} lettres \u00B7 {m}',
       ph_native: 'Tapez ou dictez une lettre ou un mot', enter: 'Entrée', del: 'Effacer',
+      strict_help_title: 'Mode strict', strict_intro: "Décide ce qui se passe quand vous validez un mot qui n'existe pas.",
+      strict_normal: "Un mot qui n'existe pas est refusé : vous pouvez simplement réessayer.", strict_easy: "Un mot qui n'existe pas vous coûte l'essai : la ligne est perdue.", strict_hard: "Un mot qui n'existe pas met fin à la partie.",
+      strict_note: "Un mot trop court tremble simplement, sans rien coûter.",
+      set_kbhints: 'Couleurs du clavier', set_kbhints_note: 'Colore les lettres déjà essayées',
       help_title: 'Règles du jeu',
       help1: 'La première lettre est donnée. Trouvez le mot en 6 essais.',
       help2: '<span class="mini-tile ok">A</span> bonne lettre, bonne place. Elle reste dans la ligne suivante comme indice.',
@@ -750,7 +782,7 @@ input{-webkit-user-select:text;user-select:text}
     Array.prototype.forEach.call(kb.querySelectorAll('.key'), function (b) {
       var k = b.getAttribute('data-k');
       b.classList.remove('ok', 'near', 'miss');
-      if (best[k]) b.classList.add(cls(best[k]));
+      if (prefs.kbHints && best[k]) b.classList.add(cls(best[k]));
     });
   }
   kb.addEventListener('click', function (e) {
@@ -1089,6 +1121,7 @@ input{-webkit-user-select:text;user-select:text}
     function tgl(id, on) { var b = $(id); b.textContent = t(on ? 'tg_on' : 'tg_off'); b.setAttribute('aria-pressed', String(on)); }
     tgl('#soundBtn', prefs.sound);
     tgl('#nativeBtn', prefs.native);
+    tgl('#kbhBtn', prefs.kbHints);
     tgl('#hapBtn', prefs.haptics && canBuzz());
     $('#hapBtn').disabled = !canBuzz();
     $('#hapNote').textContent = canBuzz() ? t('set_haptics_note') : t('set_haptics_na');
@@ -1170,6 +1203,8 @@ input{-webkit-user-select:text;user-select:text}
   });
   $('#endMenuBtn').addEventListener('click', function () { closeDlg('dlgEnd'); toMenu(); });
   $('#helpBtn').addEventListener('click', function () { openDlg('dlgHelp'); });
+  $('#strictHelp').addEventListener('click', function () { openDlg('dlgStrict'); });
+  $('#kbhBtn').addEventListener('click', function () { prefs.kbHints = !prefs.kbHints; savePrefs(); renderMenu(); if (G && G.rows) paintKeys(); });
   $('#nativeBtn').addEventListener('click', function () {
     prefs.native = !prefs.native; savePrefs(); renderMenu();
   });
