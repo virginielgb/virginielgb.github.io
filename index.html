@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1c1b1a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Linguess">
@@ -58,6 +61,34 @@ body{margin:0}
   color-scheme:dark;
 }
 
+/* Secret skin, unlocked by 7 wins in a row */
+:root[data-skin="terminal"]{
+  --font-display:'Courier New',ui-monospace,Menlo,Consolas,monospace; --font-body:'Courier New',ui-monospace,Menlo,Consolas,monospace;
+  --bg:#030b05; --surface:#07160b; --tile:#04100a; --line:#1d5a30;
+  --ink:#8dffa8; --dim:#4fae6b;
+  --ok:#2dd35a; --ok-ink:#012108;
+  --near:#d6e84a; --near-ink:#1a2000;
+  --miss:#0c2414; --miss-ink:#3a7a52;
+  --key:#0e2a18; --accent:#2dd35a; --accent-ink:#012108; --alert:#ff7a45;
+  --scrim:rgba(0,6,2,.78);
+  color-scheme:dark;
+}
+:root[data-skin="terminal"] body{text-shadow:0 0 6px rgba(45,211,90,.35)}
+:root[data-skin="terminal"] body::after{content:"";position:fixed;left:0;right:0;top:0;bottom:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(0deg,rgba(0,0,0,.2) 0 1px,transparent 1px 3px);animation:flick 5s steps(1) infinite}
+@keyframes flick{0%,92%,100%{opacity:1}94%{opacity:.55}96%{opacity:.9}}
+[hidden]{display:none!important}
+.brand .tile{cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.badge{align-self:center;padding:6px 14px;border-radius:99px;background:var(--surface);box-shadow:inset 0 0 0 2px var(--near);font-weight:700;font-size:14px;text-align:center}
+.fx{position:fixed;left:0;right:0;top:0;bottom:0;pointer-events:none;z-index:60;overflow:hidden}
+.fx i{position:absolute;top:-16px;width:8px;height:14px;border-radius:2px;animation:conf 2s cubic-bezier(.25,.6,.4,1) forwards}
+@keyframes conf{to{transform:translate(var(--dx),110vh) rotate(var(--dr))}}
+.fx .tile{position:absolute;left:0;top:0;--t:40px;will-change:transform}
+/* Colour-blind palette: orange and blue replace green and yellow */
+:root[data-cb="1"]{--ok:#f28e2b;--ok-ink:#1b0e00;--near:#5aa6f0;--near-ink:#021a33}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.panel textarea{width:100%;min-height:96px;resize:vertical;border:0;border-radius:12px;padding:10px;background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 2px var(--line);font:500 13px/1.3 ui-monospace,Menlo,Consolas,monospace}
+.panel .row2{display:flex;gap:8px}
+.panel .row2 .btn{flex:1}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{
@@ -85,6 +116,7 @@ button:focus-visible{outline:3px solid var(--near);outline-offset:2px}
 
 /* Menu */
 .menu{gap:14px;padding-block:18px}
+.menu > *{flex-shrink:0}
 .menu > :first-child{margin-top:auto}
 .menu > :last-child{margin-bottom:auto}
 .brand{display:flex;gap:6px;justify-content:center}
@@ -282,6 +314,7 @@ input{-webkit-user-select:text;user-select:text}
         </div>
       </div>
       <button type="button" class="go" id="playBtn"></button>
+      <button type="button" class="nb" id="dailyBtn"></button>
     </div>
 
     <div class="menu-foot">
@@ -308,6 +341,28 @@ input{-webkit-user-select:text;user-select:text}
     </div>
     <div class="kb" id="kb"></div>
   </section>
+</div>
+
+<div class="fx" id="fx" aria-hidden="true"></div>
+<div class="sr" id="live" aria-live="polite"></div>
+
+<div class="overlay" id="dlgData" hidden>
+  <div class="panel" role="dialog" aria-modal="true" data-i18n-aria="set_data">
+    <h2 data-i18n="set_data"></h2>
+    <p data-i18n="data_intro"></p>
+    <div class="row2">
+      <button type="button" class="btn" id="dataCopy" data-i18n="data_copy"></button>
+      <button type="button" class="btn" id="dataSave" data-i18n="data_save"></button>
+    </div>
+    <textarea id="dataTxt" spellcheck="false" autocapitalize="off" data-i18n-ph="data_ph" data-i18n-aria="data_ph"></textarea>
+    <div class="row2">
+      <button type="button" class="btn" id="dataLoad" data-i18n="data_load"></button>
+      <button type="button" class="btn" id="dataRestore" data-i18n="data_restore"></button>
+    </div>
+    <input type="file" id="dataFile" accept=".json,application/json" hidden>
+    <button type="button" class="btn" id="dataReset" data-i18n="data_reset"></button>
+    <div class="btns"><button type="button" class="btn primary" data-close="dlgData" data-i18n="close"></button></div>
+  </div>
 </div>
 
 <div class="overlay" id="dlgStrict" hidden>
@@ -358,6 +413,7 @@ input{-webkit-user-select:text;user-select:text}
       <div><b id="sBest">0</b><span data-i18n="best"></span></div>
     </div>
     <div class="dist" id="sDist"></div>
+    <div class="badge" id="stPsy" hidden></div>
     <div class="btns"><button type="button" class="btn primary" data-close="dlgStats" data-i18n="close"></button></div>
   </div>
 </div>
@@ -367,6 +423,7 @@ input{-webkit-user-select:text;user-select:text}
     <h2 id="endTitle"></h2>
     <p class="dim" id="endSub"></p>
     <div class="answer" id="endWord"></div>
+    <div class="badge" id="endBadge" hidden></div>
     <div class="nums">
       <div><b id="eStreak">0</b><span data-i18n="streak"></span></div>
       <div><b id="eBest">0</b><span data-i18n="best"></span></div>
@@ -375,6 +432,7 @@ input{-webkit-user-select:text;user-select:text}
     </div>
     <div class="btns">
       <button type="button" class="btn primary" id="againBtn" data-i18n="again"></button>
+      <button type="button" class="btn" id="shareBtn" data-i18n="share"></button>
       <button type="button" class="btn" id="endMenuBtn" data-i18n="menu"></button>
     </div>
   </div>
@@ -415,6 +473,7 @@ input{-webkit-user-select:text;user-select:text}
         <button type="button" data-skin="charcoal" aria-pressed="false" data-i18n="sk_charcoal"></button>
         <button type="button" data-skin="paper" aria-pressed="false" data-i18n="sk_paper"></button>
         <button type="button" data-skin="forest" aria-pressed="false" data-i18n="sk_forest"></button>
+        <button type="button" data-skin="terminal" id="skTerm" aria-pressed="false" data-i18n="sk_terminal" hidden></button>
       </div>
     </div>
     <div class="setrow">
@@ -430,8 +489,16 @@ input{-webkit-user-select:text;user-select:text}
       <button type="button" class="btn small tgl" id="kbhBtn" aria-pressed="false"></button>
     </div>
     <div class="setrow">
+      <div class="lbl"><span data-i18n="set_cb"></span><small data-i18n="set_cb_note"></small></div>
+      <button type="button" class="btn small tgl" id="cbBtn" aria-pressed="false"></button>
+    </div>
+    <div class="setrow">
       <div class="lbl"><span data-i18n="set_keyboard"></span><small data-i18n="set_keyboard_note"></small></div>
       <button type="button" class="btn small tgl" id="nativeBtn" aria-pressed="false"></button>
+    </div>
+    <div class="setrow">
+      <div class="lbl"><span data-i18n="set_data"></span><small data-i18n="set_data_note"></small></div>
+      <button type="button" class="btn small" id="dataBtn" data-i18n="open"></button>
     </div>
     <div class="btns"><button type="button" class="btn primary" data-close="dlgSettings" data-i18n="close"></button></div>
   </div>
@@ -470,13 +537,14 @@ input{-webkit-user-select:text;user-select:text}
   function answerList(lang, n) { var k = lang + n; return answerCache[k] || (answerCache[k] = DATA[lang].answers[n].split(' ')); }
 
   /* ---------- Prefs ---------- */
-  var prefs = Object.assign({ n: 5, mode: null, secs: 0, strict: 'easy', strictOn: false, sound: false, haptics: true, kbHints: true, native: false, skin: null, lang: null }, store.get('lingo.prefs', {}));
-  if (['charcoal', 'paper', 'forest'].indexOf(prefs.skin) === -1) {
+  var prefs = Object.assign({ n: 5, mode: null, secs: 0, strict: 'easy', strictOn: false, sound: false, haptics: true, kbHints: true, terminal: false, cb: false, native: false, skin: null, lang: null }, store.get('lingo.prefs', {}));
+  if (['charcoal', 'paper', 'forest'].concat(prefs.terminal ? ['terminal'] : []).indexOf(prefs.skin) === -1) {
     prefs.skin = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'paper' : 'charcoal';
   }
   function applySkin() {
     var root = document.documentElement;
     root.setAttribute('data-skin', prefs.skin);
+    if (prefs.cb) root.setAttribute('data-cb', '1'); else root.removeAttribute('data-cb');
     var m = document.querySelector('meta[name="theme-color"]');
     if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); }
     m.content = getComputedStyle(root).getPropertyValue('--bg').trim();
@@ -501,7 +569,13 @@ input{-webkit-user-select:text;user-select:text}
       m_untimed: 'Untimed', m_timed: 'Timed',
       h_time: 'Time per guess', t_relaxed: 'Relaxed', t_standard: 'Standard', t_tv: 'TV pace',
       h_strict: "A word that isn't real", s_easy: 'Easy', s_easy_note: 'Lose the guess', s_hard: 'Hard', s_hard_note: 'Lose the game',
-      h_look: 'Look', sk_charcoal: 'Charcoal', sk_paper: 'Paper', sk_forest: 'Forest',
+      h_look: 'Look', sk_charcoal: 'Charcoal', sk_paper: 'Paper', sk_forest: 'Forest', sk_terminal: 'Terminal', psychic: 'Psychic 🔮 First-guess solve!',
+      share: 'Share result', copied: 'Copied to clipboard', daily: 'Daily word', daily_resume: 'Resume daily word', daily_done: 'Daily word done · Share', daily_short: 'Daily',
+      set_cb: 'Colour-blind colours', set_cb_note: 'Orange and blue instead of green and yellow', open: 'Open',
+      set_data: 'Your data', set_data_note: 'Back up, restore or reset', data_intro: 'Back up your stats, daily history and saved games, or move them to another device.',
+      data_copy: 'Copy backup', data_save: 'Save file', data_load: 'Load file', data_restore: 'Restore', data_reset: 'Reset stats', data_reset_sure: 'Tap again to erase all stats',
+      data_ph: 'Paste a backup here to restore it', data_ok: 'Backup restored', data_bad: 'That is not a Linguess backup', data_done: 'Stats erased', data_loaded: 'File loaded: tap Restore',
+      sr_c: 'correct', sr_p: 'wrong place', sr_a: 'not in the word', sr_guess: 'Guess {a}: {w}', psychic_n: '🔮 Psychic ×{n}', unlocked: '🔓 Secret skin unlocked: Terminal',
       h_clock: 'Clock', c_none: 'No clock', tk_title: 'Game in progress', tk_sub: 'Guess {a} of {b} · {n} letters', tk_new: 'New',
       settings: 'Settings', set_language: 'Language', set_sound: 'Sound', set_haptics: 'Haptic feedback',
       set_haptics_note: 'Short buzzes on keys and results', set_haptics_na: 'Not available on this device',
@@ -537,7 +611,13 @@ input{-webkit-user-select:text;user-select:text}
       m_untimed: 'Sans chrono', m_timed: 'Chrono',
       h_time: 'Temps par essai', t_relaxed: 'Détendu', t_standard: 'Standard', t_tv: 'Rythme TV',
       h_strict: "Un mot qui n'existe pas", s_easy: 'Facile', s_easy_note: "Perd l'essai", s_hard: 'Difficile', s_hard_note: 'Perd la partie',
-      h_look: 'Style', sk_charcoal: 'Charbon', sk_paper: 'Papier', sk_forest: 'Forêt',
+      h_look: 'Style', sk_charcoal: 'Charbon', sk_paper: 'Papier', sk_forest: 'Forêt', sk_terminal: 'Terminal', psychic: 'Psychique 🔮 Trouvé du premier coup !',
+      share: 'Partager', copied: 'Copié dans le presse-papiers', daily: 'Mot du jour', daily_resume: 'Reprendre le mot du jour', daily_done: 'Mot du jour fait · Partager', daily_short: 'Du jour',
+      set_cb: 'Couleurs pour daltoniens', set_cb_note: 'Orange et bleu au lieu de vert et jaune', open: 'Ouvrir',
+      set_data: 'Vos données', set_data_note: 'Sauvegarder, restaurer ou réinitialiser', data_intro: 'Sauvegardez vos statistiques, votre historique du mot du jour et vos parties en cours, ou transférez-les sur un autre appareil.',
+      data_copy: 'Copier la sauvegarde', data_save: 'Enregistrer un fichier', data_load: 'Charger un fichier', data_restore: 'Restaurer', data_reset: 'Réinitialiser les stats', data_reset_sure: 'Appuyez encore pour tout effacer',
+      data_ph: 'Collez une sauvegarde ici pour la restaurer', data_ok: 'Sauvegarde restaurée', data_bad: "Ce n'est pas une sauvegarde Linguess", data_done: 'Statistiques effacées', data_loaded: 'Fichier chargé : appuyez sur Restaurer',
+      sr_c: 'bien placée', sr_p: 'mal placée', sr_a: 'absente du mot', sr_guess: 'Essai {a} : {w}', psychic_n: '🔮 Psychique ×{n}', unlocked: '🔓 Style secret débloqué : Terminal',
       h_clock: 'Chrono', c_none: 'Sans chrono', tk_title: 'Partie en cours', tk_sub: 'Essai {a} sur {b} · {n} lettres', tk_new: 'Nouvelle',
       settings: 'Réglages', set_language: 'Langue', set_sound: 'Son', set_haptics: 'Retour haptique',
       set_haptics_note: 'Courtes vibrations sur les touches et les résultats', set_haptics_na: 'Indisponible sur cet appareil',
@@ -611,11 +691,11 @@ input{-webkit-user-select:text;user-select:text}
 
   /* ---------- Toast ---------- */
   var toastTimer = null;
-  function toast(msg) {
+  function toast(msg, ms) {
     var t = $('#toast');
     t.textContent = msg; t.hidden = false;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { t.hidden = true; }, 1400);
+    toastTimer = setTimeout(function () { t.hidden = true; }, ms || 1400);
   }
 
   /* ---------- Dialog helpers ---------- */
@@ -707,7 +787,7 @@ input{-webkit-user-select:text;user-select:text}
   function save() {
     if (!G || G.over) return;
     if (!G.rows.length) { putGame(G.gk, null); return; }
-    putGame(G.gk, { n: G.n, lang: G.lang, show: G.show, secs: G.secs, strict: G.strict, answer: G.answer, rows: G.rows, typed: G.typed, remaining: G.remaining });
+    putGame(G.gk, { n: G.n, lang: G.lang, show: G.show, secs: G.secs, strict: G.strict, answer: G.answer, rows: G.rows, typed: G.typed, remaining: G.remaining, daily: G.daily || null });
   }
 
   /* ---------- Board ---------- */
@@ -893,6 +973,7 @@ input{-webkit-user-select:text;user-select:text}
     G.typed = [];
     G.remaining = G.time;
     save();
+    announce(g, res);
     reveal(r, res, function () {
       paintKeys();
       if (g === G.answer) endGame(true);
@@ -1029,17 +1110,17 @@ input{-webkit-user-select:text;user-select:text}
   function modeLabel() { return labelFor(G.secs, G.strict); }
   function showGame() {
     menu.hidden = true; gameEl.hidden = false;
-    $('#info').textContent = t('letters_mode', { n: G.n, m: modeLabel() });
+    $('#info').textContent = (G.daily ? '☀️ ' : '') + t('letters_mode', { n: G.n, m: modeLabel() });
     timerEl.classList.toggle('off', !G.timed);
     if (G.timed) timerUI();
     paintKeys();
     applyNative();
   }
-  function newGame(n, secs, strict, lang) {
+  function newGame(n, secs, strict, lang, daily) {
     strict = strict || null;
     lang = lang || prefs.lang;
-    var pick = pickAnswer(lang, n);
-    G = { gk: gkeyOf(lang, n, secs, strict), n: n, lang: lang, secs: secs, strict: strict, vk: vkey(secs, strict), time: secs * 1000, timed: secs > 0, answer: pick.w, show: pick.show, rows: [], typed: [], remaining: secs * 1000, over: false };
+    var pick = daily ? dailyAnswer(lang, n, daily) : pickAnswer(lang, n);
+    G = { daily: daily || null, gk: daily ? dkey(lang, n, daily) : gkeyOf(lang, n, secs, strict), n: n, lang: lang, secs: secs, strict: strict, vk: vkey(secs, strict), time: secs * 1000, timed: secs > 0, answer: pick.w, show: pick.show, rows: [], typed: [], remaining: secs * 1000, over: false };
     lock = false; paused = false;
     buildKeyboard(G.lang);
     buildBoard();
@@ -1047,12 +1128,13 @@ input{-webkit-user-select:text;user-select:text}
     paintAll();
     startRow();
   }
-  function resumeGame() {
-    var s = loadGames()[curKey()];
+  function resumeGame(key) {
+    key = typeof key === 'string' ? key : curKey();
+    var s = loadGames()[key];
     if (!s) return;
     var secs = s.secs !== undefined ? s.secs : (s.timed ? 45 : 0);
     var strict = s.strict || null;
-    G = { gk: curKey(), n: s.n, lang: s.lang || 'en', secs: secs, strict: strict, vk: vkey(secs, strict), time: secs * 1000, timed: secs > 0, answer: s.answer, show: s.show || s.answer, rows: s.rows, typed: s.typed || [], remaining: s.remaining || secs * 1000, over: false };
+    G = { daily: s.daily || null, gk: key, n: s.n, lang: s.lang || 'en', secs: secs, strict: strict, vk: vkey(secs, strict), time: secs * 1000, timed: secs > 0, answer: s.answer, show: s.show || s.answer, rows: s.rows, typed: s.typed || [], remaining: s.remaining || secs * 1000, over: false };
     lock = false; paused = false;
     buildKeyboard(G.lang);
     buildBoard();
@@ -1068,7 +1150,15 @@ input{-webkit-user-select:text;user-select:text}
     lock = true;
     pauseTimer();
     putGame(G.gk, null);
-    var s = record(G.lang, G.n, G.vk, won, G.rows.length);
+    var s;
+    lastShare = { daily: G.daily || null, lang: G.lang, n: G.n, won: won, rows: G.rows.map(rowStr), secs: G.secs, strict: G.strict };
+    if (G.daily) { recordDaily(G.lang, G.n, G.daily, lastShare); s = dailyStats(G.lang, G.n); }
+    else s = record(G.lang, G.n, G.vk, won, G.rows.length);
+    var perfect = won && G.rows.length === 1, unlocked = false;
+    if (perfect) store.set('lingo.psy', (store.get('lingo.psy', 0) || 0) + 1);
+    var run = won ? (store.get('lingo.run', 0) || 0) + 1 : 0;
+    store.set('lingo.run', run);
+    if (won && run >= 7 && !prefs.terminal) { prefs.terminal = true; savePrefs(); unlocked = true; }
     paintAll();
     paintKeys();
     if (won) {
@@ -1092,9 +1182,224 @@ input{-webkit-user-select:text;user-select:text}
       $('#eBest').textContent = s.m;
       $('#eWin').textContent = s.p ? Math.round(100 * s.w / s.p) : 0;
       $('#ePlayed').textContent = s.p;
+      $('#endBadge').hidden = !perfect;
+      if (perfect) { $('#endBadge').textContent = t('psychic'); confetti(); }
       openDlg('dlgEnd');
+      if (unlocked) { renderMenu(); toast(t('unlocked'), 3500); }
     }, won ? 1000 : 600);
   }
+
+  /* ---------- Daily word, sharing, data ---------- */
+  var lastShare = null;
+  function pad2(x) { return (x < 10 ? '0' : '') + x; }
+  /* The daily word changes at 00:00 UTC for everyone, whatever their time zone */
+  function dateStr(d) { return d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()); }
+  function todayStr() { return dateStr(new Date()); }
+  function shiftDate(s, k) { var p = s.split('-'); return dateStr(new Date(Date.UTC(+p[0], +p[1] - 1, +p[2] + k, 12))); }
+  function hash32(str) { var h = 2166136261, i; for (i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function dailyAnswer(lang, n, date) {
+    var list = answerList(lang, n), parts = list[hash32('linguess|' + lang + '|' + n + '|' + date) % list.length].split(':');
+    return { w: parts[0], show: parts[1] || parts[0] };
+  }
+  function dkey(lang, n, date) { return 'D|' + date + '|' + lang + '|' + n; }
+  function dailyHist(lang, n) { return store.get('lingo.daily', {})[lang + '|' + n] || {}; }
+  function rowStr(r) { return r.missed ? new Array(G.n + 1).join('x') : r.r; }
+  function recordDaily(lang, n, date, o) {
+    var all = store.get('lingo.daily', {}), k = lang + '|' + n;
+    all[k] = all[k] || {};
+    all[k][date] = { w: o.won, g: o.rows, secs: o.secs, strict: o.strict };
+    store.set('lingo.daily', all);
+  }
+  function dailyStats(lang, n) {
+    var h = dailyHist(lang, n), days = Object.keys(h).sort(), w = 0, best = 0, run = 0, lastWon = null;
+    days.forEach(function (d) {
+      if (h[d].w) { w++; run = (lastWon && shiftDate(lastWon, 1) === d) ? run + 1 : 1; lastWon = d; best = Math.max(best, run); }
+      else { run = 0; lastWon = null; }
+    });
+    var today = todayStr();
+    return { p: days.length, w: w, m: best, s: (lastWon === today || lastWon === shiftDate(today, -1)) ? run : 0 };
+  }
+  (function pruneDaily() {
+    var m = loadGames(), today = todayStr(), dirty = false;
+    Object.keys(m).forEach(function (k) { if (k.indexOf('D|') === 0 && k.split('|')[1] !== today) { delete m[k]; dirty = true; } });
+    if (dirty) store.set('lingo.games', m);
+  })();
+  function shareText(o) {
+    var sq = { c: prefs.cb ? '🟧' : '🟩', p: prefs.cb ? '🟦' : '🟨', a: '⬛', x: '🟥' };
+    var head = 'Linguess ' + (o.daily ? t('daily_short') + ' ' + o.daily + ' · ' : '') + (o.lang === 'fr' ? '🇫🇷' : '🇬🇧') + ' ' + t('n_letters', { n: o.n }) + ' · ' + (o.won ? o.rows.length : 'X') + '/' + CFG.ROWS;
+    var opt = [];
+    if (o.secs) opt.push('⏱' + o.secs + 's');
+    if (o.strict) opt.push(o.strict === 'hard' ? '💀' : '😬');
+    if (opt.length) head += ' ' + opt.join(' ');
+    return head + '\n\n' + o.rows.map(function (r) { return r.split('').map(function (ch) { return sq[ch] || '⬛'; }).join(''); }).join('\n');
+  }
+  function copyText(text, msg) {
+    function done() { toast(msg || t('copied')); }
+    function legacy() {
+      var ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); done(); } catch (e) {}
+      ta.remove();
+    }
+    try { navigator.clipboard.writeText(text).then(done, legacy); } catch (e) { legacy(); }
+  }
+  function doShare(text) {
+    if (navigator.share) navigator.share({ text: text }).catch(function (err) { if (!err || err.name !== 'AbortError') copyText(text); });
+    else copyText(text);
+  }
+  function announce(g, res) {
+    var parts = [], i;
+    for (i = 0; i < g.length; i++) parts.push(g.charAt(i).toUpperCase() + ' ' + t('sr_' + res.charAt(i)));
+    $('#live').textContent = t('sr_guess', { a: G.rows.length, w: parts.join(', ') });
+  }
+  $('#toast').setAttribute('role', 'status');
+  $('#shareBtn').addEventListener('click', function () { if (lastShare) doShare(shareText(lastShare)); });
+  $('#dailyBtn').addEventListener('click', function () {
+    var d = todayStr(), L = prefs.lang, n = prefs.n, done = dailyHist(L, n)[d];
+    if (done) { doShare(shareText({ daily: d, lang: L, n: n, won: done.w, rows: done.g, secs: done.secs || 0, strict: done.strict || null })); return; }
+    if (loadGames()[dkey(L, n, d)]) { resumeGame(dkey(L, n, d)); return; }
+    newGame(n, curSecs(), curStrict(), L, d);
+  });
+  $('#cbBtn').addEventListener('click', function () { prefs.cb = !prefs.cb; savePrefs(); applySkin(); renderMenu(); });
+  var DATA_KEYS = ['lingo.prefs', 'lingo.stats', 'lingo.games', 'lingo.daily', 'lingo.psy', 'lingo.run'];
+  function backupText() {
+    var o = { linguess: 1 };
+    DATA_KEYS.forEach(function (k) { var v = store.get(k, null); if (v !== null) o[k] = v; });
+    return JSON.stringify(o);
+  }
+  var resetTimer = 0;
+  function resetBtnLabel(sure) { $('#dataReset').textContent = t(sure ? 'data_reset_sure' : 'data_reset'); }
+  $('#dataBtn').addEventListener('click', function () { $('#dataTxt').value = ''; resetBtnLabel(false); openDlg('dlgData'); });
+  $('#dataCopy').addEventListener('click', function () { var tx = backupText(); $('#dataTxt').value = tx; copyText(tx); });
+  $('#dataSave').addEventListener('click', function () {
+    try {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([backupText()], { type: 'application/json' }));
+      a.download = 'linguess-backup.json';
+      document.body.appendChild(a); a.click(); a.remove();
+    } catch (e) { var tx = backupText(); $('#dataTxt').value = tx; copyText(tx); }
+  });
+  $('#dataLoad').addEventListener('click', function () { $('#dataFile').click(); });
+  $('#dataFile').addEventListener('change', function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    var rd = new FileReader();
+    rd.onload = function () { $('#dataTxt').value = String(rd.result); toast(t('data_loaded')); };
+    rd.readAsText(f);
+  });
+  $('#dataRestore').addEventListener('click', function () {
+    var o;
+    try { o = JSON.parse($('#dataTxt').value); } catch (e) { o = null; }
+    if (!o || o.linguess !== 1) { toast(t('data_bad')); return; }
+    DATA_KEYS.forEach(function (k) { if (k in o) store.set(k, o[k]); });
+    toast(t('data_ok'));
+    setTimeout(function () { try { location.reload(); } catch (e) {} }, 700);
+  });
+  $('#dataReset').addEventListener('click', function () {
+    if (!resetTimer) {
+      resetBtnLabel(true);
+      resetTimer = setTimeout(function () { resetTimer = 0; resetBtnLabel(false); }, 3000);
+      return;
+    }
+    clearTimeout(resetTimer); resetTimer = 0; resetBtnLabel(false);
+    ['lingo.stats', 'lingo.daily', 'lingo.psy', 'lingo.run'].forEach(function (k) { store.del(k); });
+    renderMenu(); toast(t('data_done'));
+  });
+
+  /* ---------- Easter eggs ---------- */
+  function confetti() {
+    var box = $('#fx'), cols = ['var(--ok)', 'var(--near)', 'var(--alert)', 'var(--ink)'], i;
+    for (i = 0; i < 70; i++) {
+      var p = document.createElement('i');
+      p.style.left = (Math.random() * 100) + '%';
+      p.style.background = cols[i % 4];
+      p.style.setProperty('--dx', ((Math.random() - 0.5) * 160) + 'px');
+      p.style.setProperty('--dr', ((Math.random() - 0.5) * 1080) + 'deg');
+      p.style.animationDelay = (Math.random() * 350) + 'ms';
+      p.style.animationDuration = (1.5 + Math.random() * 1.2) + 's';
+      box.appendChild(p);
+    }
+    setTimeout(function () { Array.prototype.slice.call(box.querySelectorAll('i')).forEach(function (n) { n.remove(); }); }, 3600);
+  }
+  var raining = false;
+  function rain() {
+    if (raining) return;
+    raining = true;
+    var box = $('#fx'), W = box.clientWidth, H = box.clientHeight, S = 40, cw = S + 2;
+    var ncol = Math.max(1, Math.floor(W / cw)), off = (W - ncol * cw) / 2, heights = [], items = [], i;
+    for (i = 0; i < ncol; i++) heights.push(0);
+    var start = Math.floor(Math.random() * ncol), cls = ['', 'ok', 'near', 'miss'];
+    for (i = 0; i < 32; i++) {
+      var el = document.createElement('div');
+      el.className = 'tile ' + cls[Math.floor(Math.random() * 4)];
+      el.textContent = 'LINGUESS'.charAt(i % 8);
+      box.appendChild(el);
+      items.push({ el: el, c: (start + i) % ncol, y: -S - i * 70 - Math.random() * 60, vy: 0, spin: (Math.random() - 0.5) * 240, rot: Math.random() * 40, b: false, done: false });
+    }
+    var last = 0, timer = 0, stop = false;
+    function paint(it) { it.el.style.transform = 'translate(' + (off + it.c * cw) + 'px,' + it.y + 'px) rotate(' + it.rot + 'deg)'; }
+    function tick(ts) {
+      if (stop) return;
+      var dt = last ? Math.min(0.03, (ts - last) / 1000) : 0.016; last = ts;
+      items.forEach(function (it) {
+        if (it.done) return;
+        it.vy += 1900 * dt; it.y += it.vy * dt; it.rot += it.spin * dt;
+        var floor = H - 8 - S - heights[it.c];
+        if (it.y >= floor) {
+          it.y = floor;
+          if (!it.b && it.vy > 300) { it.b = true; it.vy = -it.vy * 0.28; it.spin *= 0.4; }
+          else { it.done = true; it.rot = (Math.random() - 0.5) * 8; heights[it.c] += cw; }
+        }
+        paint(it);
+      });
+      if (items.every(function (x) { return x.done; })) { if (!timer) timer = setTimeout(clear, 3500); }
+      requestAnimationFrame(tick);
+    }
+    function clear() {
+      if (stop) return;
+      stop = true;
+      document.removeEventListener('pointerdown', clear);
+      box.style.transition = 'opacity .4s'; box.style.opacity = '0';
+      setTimeout(function () {
+        Array.prototype.slice.call(box.querySelectorAll('.tile')).forEach(function (n) { n.remove(); });
+        box.style.transition = ''; box.style.opacity = ''; raining = false;
+      }, 450);
+    }
+    setTimeout(function () { if (!stop) document.addEventListener('pointerdown', clear); }, 600);
+    setTimeout(clear, 9000);
+    requestAnimationFrame(tick);
+  }
+  (function () {
+    var brand = document.querySelector('.brand'), tiles = brand.querySelectorAll('.tile');
+    var lp = 0, suppress = false, lastIdx = -1, taps = 0, STATES = ['', 'ok', 'near', 'miss'];
+    function endPress() { clearTimeout(lp); }
+    brand.addEventListener('pointerdown', function () { endPress(); lp = setTimeout(function () { suppress = true; buzz(20); rain(); }, 650); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(function (ev) { brand.addEventListener(ev, endPress); });
+    brand.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    brand.addEventListener('click', function (e) {
+      var tile = e.target.closest('.tile'); if (!tile) return;
+      if (suppress) { suppress = false; return; }
+      var idx = Array.prototype.indexOf.call(tiles, tile);
+      taps = idx === lastIdx ? taps + 1 : 1; lastIdx = idx;
+      var cur = 0; STATES.forEach(function (c, k) { if (c && tile.classList.contains(c)) cur = k; });
+      var next = STATES[(cur + 1) % STATES.length];
+      tile.classList.remove('flip'); void tile.offsetWidth; tile.classList.add('flip');
+      setTimeout(function () {
+        tile.classList.remove('hint', 'ok', 'near', 'miss');
+        if (next) tile.classList.add(next);
+      }, 280);
+      setTimeout(function () { tile.classList.remove('flip'); }, 600);
+      buzz(8);
+      if (taps >= 7) {
+        taps = 0;
+        Array.prototype.forEach.call(tiles, function (t2, i) {
+          t2.style.animationDelay = (i * 80) + 'ms'; t2.classList.add('win');
+          setTimeout(function () { t2.classList.remove('win'); t2.style.animationDelay = ''; }, 1500);
+        });
+        beep(784, 0.12, 'triangle');
+      }
+    });
+  })();
 
   /* ---------- Menu ---------- */
   function ic(name) {
@@ -1112,6 +1417,7 @@ input{-webkit-user-select:text;user-select:text}
     Array.prototype.forEach.call(document.querySelectorAll('#segStrict button'), function (b) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-strict') === (curStrict() || '')));
     });
+    $('#skTerm').hidden = !prefs.terminal;
     Array.prototype.forEach.call(document.querySelectorAll('#segSkin button'), function (b) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-skin') === prefs.skin));
     });
@@ -1122,9 +1428,12 @@ input{-webkit-user-select:text;user-select:text}
     tgl('#soundBtn', prefs.sound);
     tgl('#nativeBtn', prefs.native);
     tgl('#kbhBtn', prefs.kbHints);
+    tgl('#cbBtn', prefs.cb);
     tgl('#hapBtn', prefs.haptics && canBuzz());
     $('#hapBtn').disabled = !canBuzz();
     $('#hapNote').textContent = canBuzz() ? t('set_haptics_note') : t('set_haptics_na');
+    var today = todayStr(), dn = dailyHist(prefs.lang, prefs.n)[today], dsv = loadGames()[dkey(prefs.lang, prefs.n, today)], dst = dailyStats(prefs.lang, prefs.n);
+    $('#dailyBtn').textContent = '☀️ ' + t(dn ? 'daily_done' : dsv ? 'daily_resume' : 'daily') + (dst.s ? ' · ' + t('streak') + ' ' + dst.s : '');
     var sv = loadGames()[curKey()];
     $('#ticket').hidden = !sv;
     $('#playBtn').hidden = !!sv;
@@ -1191,7 +1500,7 @@ input{-webkit-user-select:text;user-select:text}
     closeDlg('dlgConfirm');
     newGame(prefs.n, curSecs(), curStrict());
   });
-  $('#resumeBtn').addEventListener('click', resumeGame);
+  $('#resumeBtn').addEventListener('click', function () { resumeGame(); });
   $('#menuBtn').addEventListener('click', function () {
     if (G && !G.over) save();
     toMenu();
@@ -1233,6 +1542,8 @@ input{-webkit-user-select:text;user-select:text}
     $('#sWin').textContent = s.p ? Math.round(100 * s.w / s.p) : 0;
     $('#sStreak').textContent = s.s;
     $('#sBest').textContent = s.m;
+    var psy = store.get('lingo.psy', 0) || 0;
+    $('#stPsy').hidden = !psy; $('#stPsy').textContent = t('psychic_n', { n: psy });
     var max = Math.max.apply(null, s.d.concat([1])), box = $('#sDist');
     box.innerHTML = '';
     s.d.forEach(function (c, i) {
@@ -1343,5 +1654,6 @@ input{-webkit-user-select:text;user-select:text}
 })();
 </script>
 
+<script>if('serviceWorker' in navigator && /^https?:/.test(location.protocol)) window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });</script>
 </body>
 </html>
