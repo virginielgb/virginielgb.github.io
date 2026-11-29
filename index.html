@@ -85,7 +85,7 @@ body{margin:0}
 .fx .tile{position:absolute;left:0;top:0;--t:40px;will-change:transform}
 /* Colour-blind palette: orange and blue replace green and yellow */
 :root[data-cb="1"]{--ok:#f28e2b;--ok-ink:#1b0e00;--near:#5aa6f0;--near-ink:#021a33}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.sr{position:fixed;top:0;left:0;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .panel textarea{width:100%;min-height:96px;resize:vertical;border:0;border-radius:12px;padding:10px;background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 2px var(--line);font:500 13px/1.3 ui-monospace,Menlo,Consolas,monospace}
 .panel .row2{display:flex;gap:8px}
 .panel .row2 .btn{flex:1}
@@ -102,6 +102,10 @@ body{
 }
 #app{height:100%;max-width:480px;margin:0 auto;position:relative}
 .screen{height:100%;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden}
+/* Menu scrolls the page itself: native scrollbar at the screen edge and pull-to-refresh work */
+body:has(#menu:not([hidden])){overflow-y:auto;height:auto;min-height:100%}
+body:has(#menu:not([hidden])) #app{height:auto;min-height:100dvh}
+#menu:not([hidden]){height:auto;min-height:100dvh;overflow:visible}
 button{font-family:inherit;color:inherit}
 button:focus-visible{outline:3px solid var(--near);outline-offset:2px}
 
