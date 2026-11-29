@@ -1401,7 +1401,8 @@ input{-webkit-user-select:text;user-select:text}
   }
   var resetTimer = 0;
   function resetBtnLabel(sure) { $('#dataReset').textContent = t(sure ? 'data_reset_sure' : 'data_reset'); }
-  $('#dataBtn').addEventListener('click', function () { $('#dataTxt').value = ''; resetBtnLabel(false); openDlg('dlgData'); });
+  $('#dataBtn').addEventListener('click', function () { $('#dataTxt').value = ''; resetBtnLabel(false); closeDlg('dlgSettings'); openDlg('dlgData'); });
+  $('#dlgData [data-close]').addEventListener('click', function () { openDlg('dlgSettings'); });
   $('#dataCopy').addEventListener('click', function () { var tx = backupText(); $('#dataTxt').value = tx; copyText(tx); });
   $('#dataSave').addEventListener('click', function () {
     try {
