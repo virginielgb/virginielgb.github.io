@@ -1707,6 +1707,8 @@ input{-webkit-user-select:text;user-select:text}
 
   /* ---------- Home-screen icon + manifest (generated, so no extra files) ---------- */
   function setupInstall() {
+    /* A real manifest.webmanifest is linked in index.html: a second, generated one would override it and break installation */
+    if (document.querySelector('link[rel="manifest"]')) return;
     try {
       var c = document.createElement('canvas');
       c.width = c.height = 512;
