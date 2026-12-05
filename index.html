@@ -32,7 +32,7 @@ body{margin:0}
   --ink:#f1ede6; --dim:#a39c92;
   --ok:#3fb68b; --ok-ink:#07241a;
   --near:#e8a94a; --near-ink:#2a1a00;
-  --miss:#12110f; --miss-ink:#7d776f;
+  --miss:#12110f; --miss-ink:#8f897f;
   --key:#3a3734; --accent:#3fb68b; --accent-ink:#07241a; --alert:#ef7d57;
   --scrim:rgba(8,7,6,.68);
   color-scheme:dark;
@@ -44,7 +44,7 @@ body{margin:0}
   --ink:#1b1d1a; --dim:#62665e;
   --ok:#2f7d4f; --ok-ink:#ffffff;
   --near:#d9a521; --near-ink:#241a02;
-  --miss:#8a8d85; --miss-ink:#ffffff;
+  --miss:#767971; --miss-ink:#ffffff;
   --key:#e2e2da; --accent:#1b1d1a; --accent-ink:#f3f3ef; --alert:#c2571a;
   --scrim:rgba(27,29,26,.42);
   color-scheme:light;
@@ -68,7 +68,7 @@ body{margin:0}
   --ink:#8dffa8; --dim:#4fae6b;
   --ok:#2dd35a; --ok-ink:#012108;
   --near:#d6e84a; --near-ink:#1a2000;
-  --miss:#0c2414; --miss-ink:#3a7a52;
+  --miss:#0c2414; --miss-ink:#4f9d6c;
   --key:#0e2a18; --accent:#2dd35a; --accent-ink:#012108; --alert:#ff7a45;
   --scrim:rgba(0,6,2,.78);
   color-scheme:dark;
@@ -185,6 +185,7 @@ input{-webkit-user-select:text;user-select:text}
 .mini{display:flex;gap:2px}
 .mini i{width:9px;height:9px;border-radius:2px;border:1.5px solid currentColor;opacity:.75;display:block}
 .mini i:first-child{opacity:1;background:currentColor}
+.mini.dice{font-size:16px;line-height:9px;height:9px;align-items:center}
 .go{font:700 18px/1.1 var(--font-body);border:0;border-radius:16px;padding:15px 18px;background:var(--accent);color:var(--accent-ink);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:9px}
 .go svg{width:18px;height:18px;flex:none;display:block}
 .nb{font:700 15px/1.1 var(--font-body);border:0;border-radius:16px;padding:13px 10px;background:transparent;color:var(--ink);cursor:pointer;box-shadow:inset 0 0 0 2px var(--line);display:flex;align-items:center;justify-content:center;gap:7px}
@@ -309,7 +310,7 @@ input{-webkit-user-select:text;user-select:text}
   background:var(--ink);color:var(--bg);font:700 15px/1.2 var(--font-body);padding:10px 16px;border-radius:10px;
   pointer-events:none;white-space:nowrap;
 }
-@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 </style>
 
 <div id="app">
@@ -332,6 +333,11 @@ input{-webkit-user-select:text;user-select:text}
     <div class="group">
       <div class="ghead"><h2 data-i18n="h_strictmode"></h2><button type="button" class="qbtn" id="strictHelp" data-i18n-aria="strict_help_title">?</button></div>
       <div class="opts" id="segStrict"></div>
+    </div>
+
+    <div class="group">
+      <h2 data-i18n="h_first"></h2>
+      <div class="opts" id="segFirst"></div>
     </div>
 
     <div class="menu-actions">
@@ -471,6 +477,7 @@ input{-webkit-user-select:text;user-select:text}
     </div>
     <div class="seg two" id="stTime"></div>
     <div class="seg" id="stStrict"></div>
+    <div class="seg two" id="stFirst"></div>
     <div class="nums">
       <div><b id="sPlayed">0</b><span data-i18n="played"></span></div>
       <div><b id="sWin">0</b><span data-i18n="win"></span></div>
@@ -549,6 +556,7 @@ input{-webkit-user-select:text;user-select:text}
     <div class="setrow col">
       <div class="lbl"><span data-i18n="h_look"></span></div>
       <div class="seg" id="segSkin">
+        <button type="button" data-skin="auto" aria-pressed="false" data-i18n="sk_auto"></button>
         <button type="button" data-skin="charcoal" aria-pressed="false" data-i18n="sk_charcoal"></button>
         <button type="button" data-skin="paper" aria-pressed="false" data-i18n="sk_paper"></button>
         <button type="button" data-skin="forest" aria-pressed="false" data-i18n="sk_forest"></button>
@@ -636,19 +644,20 @@ input{-webkit-user-select:text;user-select:text}
   function answerList(lang, n) { var k = lang + n; return answerCache[k] || (answerCache[k] = unmask(DATA[lang].answers[n]).split(' ')); }
 
   /* ---------- Prefs ---------- */
-  var prefs = Object.assign({ n: 5, mode: null, secs: 0, strict: 'easy', strictOn: false, sound: false, haptics: true, kbHints: true, terminal: false, cb: false, suggest: false, tourDone: false, vol: 0.7, native: false, skin: null, lang: null }, store.get('lingo.prefs', {}));
-  if (['charcoal', 'paper', 'forest'].concat(prefs.terminal ? ['terminal'] : []).indexOf(prefs.skin) === -1) {
-    prefs.skin = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'paper' : 'charcoal';
-  }
+  var prefs = Object.assign({ n: 5, mode: null, secs: 0, strict: 'easy', strictOn: false, blind: false, sound: false, haptics: true, kbHints: true, terminal: false, cb: false, suggest: false, tourDone: false, vol: 0.7, native: false, skin: null, lang: null }, store.get('lingo.prefs', {}));
+  if (['auto', 'charcoal', 'paper', 'forest'].concat(prefs.terminal ? ['terminal'] : []).indexOf(prefs.skin) === -1) prefs.skin = 'auto';
+  var lightMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+  function effSkin() { return prefs.skin === 'auto' ? (lightMQ && lightMQ.matches ? 'paper' : 'charcoal') : prefs.skin; }
   function applySkin() {
     var root = document.documentElement;
-    root.setAttribute('data-skin', prefs.skin);
+    root.setAttribute('data-skin', effSkin());
     if (prefs.cb) root.setAttribute('data-cb', '1'); else root.removeAttribute('data-cb');
     var m = document.querySelector('meta[name="theme-color"]');
     if (!m) { m = document.createElement('meta'); m.name = 'theme-color'; document.head.appendChild(m); }
     m.content = getComputedStyle(root).getPropertyValue('--bg').trim();
   }
   applySkin();
+  if (lightMQ) { var onMQ = function () { if (prefs.skin === 'auto') applySkin(); }; if (lightMQ.addEventListener) lightMQ.addEventListener('change', onMQ); else if (lightMQ.addListener) lightMQ.addListener(onMQ); }
   /* earlier versions stored a single "secs" setting (0 = untimed) */
   if (prefs.mode === 'strict') { prefs.mode = 'untimed'; prefs.strictOn = true; }   // from the earlier three-way menu
   if (['untimed', 'timed'].indexOf(prefs.mode) === -1) prefs.mode = prefs.secs > 0 ? 'timed' : 'untimed';
@@ -663,12 +672,12 @@ input{-webkit-user-select:text;user-select:text}
   /* ---------- Text (English and French) ---------- */
   var TX = {
     en: {
-      tag: 'First letter given. Six guesses.',
+      tag: 'First letter given. Six guesses.', tag_blind: 'No first letter. Six guesses.',
       h_len: 'Word length', n_letters: '{n} letters', h_mode: 'Mode', h_strictmode: 'Strict mode', st_normal: 'Normal',
       m_untimed: 'Untimed', m_timed: 'Timed',
       h_time: 'Time per guess', t_relaxed: 'Relaxed', t_standard: 'Standard', t_tv: 'TV pace',
-      h_strict: "A word that isn't real", s_easy: 'Easy', s_easy_note: 'Lose the guess', s_hard: 'Hard', s_hard_note: 'Lose the game',
-      h_look: 'Look', sk_charcoal: 'Charcoal', sk_paper: 'Paper', sk_forest: 'Forest', sk_terminal: 'Terminal', psychic: 'Psychic 🔮 First-guess solve!',
+      h_first: 'First letter', first_given: 'Given', first_given_note: 'As usual', first_blind: 'Blind', first_blind_note: 'Not shown', n_random: 'Random', blind_tag: 'blind', h_strict: "A word that isn't real", s_easy: 'Easy', s_easy_note: 'Lose the guess', s_hard: 'Hard', s_hard_note: 'Lose the game',
+      h_look: 'Look', sk_auto: 'Auto', sk_charcoal: 'Charcoal', sk_paper: 'Paper', sk_forest: 'Forest', sk_terminal: 'Terminal', psychic: 'Psychic 🔮 First-guess solve!',
       share: 'Share result', dd_solved: 'Solved in {a}/{b}', dd_missed: 'Not solved. The word was {w}', dd_next: 'Next daily word in {t}', chal_resume: "Resume a friend's challenge", link_bad: 'That challenge link is not valid', link_done: 'You already played this daily word', link_start: 'Challenge from a friend: good luck!', copied: 'Copied to clipboard', daily: 'Daily word', daily_resume: 'Resume daily word', daily_done: 'Daily word done · Share', daily_short: 'Daily',
       set_cb: 'Colour-blind colours', set_cb_note: 'Orange and blue instead of green and yellow', open: 'Open',
       set_data: 'Your data', set_data_note: 'Back up, restore or reset', data_intro: 'Back up your stats, daily history and saved games, or move them to another device.',
@@ -711,12 +720,12 @@ input{-webkit-user-select:text;user-select:text}
       few: 'Not enough letters', notlist: 'Not in word list', nw_hard: 'Not a word. Game over', nw_easy: 'Not a word. Guess lost', timeup: "Time's up"
     },
     fr: {
-      tag: 'Première lettre donnée. Six essais.',
+      tag: 'Première lettre donnée. Six essais.', tag_blind: 'Aucune lettre donnée. Six essais.',
       h_len: 'Longueur du mot', n_letters: '{n} lettres', h_mode: 'Mode', h_strictmode: 'Mode strict', st_normal: 'Normal',
       m_untimed: 'Sans chrono', m_timed: 'Chrono',
       h_time: 'Temps par essai', t_relaxed: 'Détendu', t_standard: 'Standard', t_tv: 'Rythme TV',
-      h_strict: "Un mot qui n'existe pas", s_easy: 'Facile', s_easy_note: "Perd l'essai", s_hard: 'Difficile', s_hard_note: 'Perd la partie',
-      h_look: 'Style', sk_charcoal: 'Charbon', sk_paper: 'Papier', sk_forest: 'Forêt', sk_terminal: 'Terminal', psychic: 'Psychique 🔮 Trouvé du premier coup !',
+      h_first: 'Première lettre', first_given: 'Donnée', first_given_note: 'Comme d’habitude', first_blind: 'À l’aveugle', first_blind_note: 'Non indiquée', n_random: 'Aléatoire', blind_tag: 'à l’aveugle', h_strict: "Un mot qui n'existe pas", s_easy: 'Facile', s_easy_note: "Perd l'essai", s_hard: 'Difficile', s_hard_note: 'Perd la partie',
+      h_look: 'Style', sk_auto: 'Auto', sk_charcoal: 'Charbon', sk_paper: 'Papier', sk_forest: 'Forêt', sk_terminal: 'Terminal', psychic: 'Psychique 🔮 Trouvé du premier coup !',
       share: 'Partager', dd_solved: 'Trouvé en {a}/{b}', dd_missed: 'Raté. Le mot était {w}', dd_next: 'Prochain mot du jour dans {t}', chal_resume: "Reprendre le défi d'un ami", link_bad: "Ce lien de défi n'est pas valide", link_done: 'Vous avez déjà joué ce mot du jour', link_start: 'Défi d\'un ami : bonne chance !', copied: 'Copié dans le presse-papiers', daily: 'Mot du jour', daily_resume: 'Reprendre le mot du jour', daily_done: 'Mot du jour fait · Partager', daily_short: 'Du jour',
       set_cb: 'Couleurs pour daltoniens', set_cb_note: 'Orange et bleu au lieu de vert et jaune', open: 'Ouvrir',
       set_data: 'Vos données', set_data_note: 'Sauvegarder, restaurer ou réinitialiser', data_intro: 'Sauvegardez vos statistiques, votre historique du mot du jour et vos parties en cours, ou transférez-les sur un autre appareil.',
@@ -822,8 +831,32 @@ input{-webkit-user-select:text;user-select:text}
   }
 
   /* ---------- Dialog helpers ---------- */
-  function openDlg(id) { $('#' + id).hidden = false; }
-  function closeDlg(id) { $('#' + id).hidden = true; }
+  var openers = {};
+  function openDlg(id) {
+    var el = $('#' + id), pn = el.querySelector('.panel');
+    openers[id] = document.activeElement;
+    el.hidden = false;
+    if (pn) { pn.setAttribute('tabindex', '-1'); try { pn.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  function closeDlg(id) {
+    $('#' + id).hidden = true;
+    var o = openers[id]; delete openers[id];
+    if (o && o.isConnected && o.focus && o.id !== 'nativeIn') { try { o.focus({ preventScroll: true }); } catch (e) {} }
+  }
+  document.addEventListener('keydown', function (e) {
+    var ovs = Array.prototype.filter.call(document.querySelectorAll('.overlay:not([hidden])'), function () { return true; });
+    if (!ovs.length) return;
+    var top = ovs[ovs.length - 1];
+    if (e.key === 'Escape') { var c = top.querySelector('[data-close]'); if (c) { e.preventDefault(); c.click(); } return; }
+    if (e.key === 'Tab') {   // keep keyboard focus inside the open dialog
+      var f = Array.prototype.filter.call(top.querySelectorAll('button,[href],input,select,textarea,[tabindex]:not([tabindex="-1"])'), function (x) { return !x.disabled && !x.hidden && x.offsetParent !== null; });
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (!top.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+      else if (e.shiftKey && (document.activeElement === first || document.activeElement === top.querySelector('.panel'))) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  }, true);
   function dlgOpen() { return !!document.querySelector('.overlay:not([hidden])'); }
   document.addEventListener('click', function (e) {
     var c = e.target.closest && e.target.closest('[data-close]');
@@ -847,17 +880,27 @@ input{-webkit-user-select:text;user-select:text}
 
   /* ---------- Stats ---------- */
   /* variant keys keep the old ones (u, t = 45s, s25, s10, xe, xh) so earlier stats still show */
-  function vkey(secs, strict) {
-    var base = !secs ? 'u' : secs === 45 ? 't' : 's' + secs;
-    if (!strict) return base;
-    var sfx = strict === 'hard' ? 'h' : 'e';
-    return !secs ? 'x' + sfx : base + sfx;
+  function vkey(secs, strict, blind) {
+    var base = !secs ? 'u' : secs === 45 ? 't' : 's' + secs, out;
+    if (!strict) out = base;
+    else { var sfx = strict === 'hard' ? 'h' : 'e'; out = !secs ? 'x' + sfx : base + sfx; }
+    return out + (blind ? 'b' : '');
   }
   function skey(lang, n, vk) { return (lang === 'fr' ? 'fr' : '') + n + vk; }
 
   /* One game in progress per configuration (language, length, timer, strict) */
-  function gkeyOf(lang, n, secs, strict) { return lang + '|' + n + '|' + vkey(secs, strict); }
-  function curKey() { return gkeyOf(prefs.lang, prefs.n, curSecs(), curStrict()); }
+  function gkeyOf(lang, n, secs, strict, blind) { return lang + '|' + n + '|' + vkey(secs, strict, blind); }
+  /* Random length (prefs.n = 0): a saved game of this configuration wins, otherwise a freshly drawn length */
+  var rndN = 4 + Math.floor(Math.random() * 3);
+  function effN() {
+    if (prefs.n) return prefs.n;
+    var g = loadGames(), i, ns = [4, 5, 6];
+    for (i = 0; i < 3; i++) if (g[gkeyOf(prefs.lang, ns[i], curSecs(), curStrict(), prefs.blind)]) return ns[i];
+    return rndN;
+  }
+  function rerollN() { rndN = 4 + Math.floor(Math.random() * 3); }
+  function dailyN() { return prefs.n || 4 + hash32('n|' + todayStr()) % 3; }
+  function curKey() { return gkeyOf(prefs.lang, effN(), curSecs(), curStrict(), prefs.blind); }
   function wrapG(g, fn, test) {
     var c = Object.assign({}, g);
     ['answer', 'show'].forEach(function (f) { if (typeof c[f] === 'string' && test(c[f])) c[f] = fn(c[f]); });
@@ -904,18 +947,19 @@ input{-webkit-user-select:text;user-select:text}
   function locked() {
     var L = [], i;
     for (i = 0; i < G.n; i++) L.push(null);
-    L[0] = G.answer[0];
+    if (!G.blind) L[0] = G.answer[0];
     G.rows.forEach(function (row) {
       if (row.r) for (i = 0; i < G.n; i++) if (row.r[i] === 'c') L[i] = G.answer[i];
     });
     return L;
   }
-  function resetEntry() { G.typed = []; G.cells = []; G.cur = 1; }
+  function s0() { return G.blind ? 0 : 1; }
+  function resetEntry() { G.typed = []; G.cells = []; G.cur = s0(); }
   function freeCount() { return locked().filter(function (x) { return !x; }).length; }
   function compose() {
     var L = locked(), k = 0, out = [];
     for (var i = 0; i < G.n; i++) {
-      if (prefs.suggest && i > 0) {
+      if (prefs.suggest && i >= s0()) {
         if (G.cells[i]) out.push({ ch: G.cells[i], hint: false });
         else if (L[i]) out.push({ ch: L[i], hint: true, ghost: true });
         else out.push({ ch: '', hint: false });
@@ -930,7 +974,7 @@ input{-webkit-user-select:text;user-select:text}
   function save() {
     if (!G || G.over) return;
     if (!G.rows.length) { putGame(G.gk, null); return; }
-    putGame(G.gk, { n: G.n, lang: G.lang, show: G.show, secs: G.secs, strict: G.strict, answer: G.answer, rows: G.rows, typed: G.typed, cells: G.cells, cur: G.cur, remaining: G.remaining, daily: G.daily || null });
+    putGame(G.gk, { n: G.n, lang: G.lang, show: G.show, secs: G.secs, strict: G.strict, blind: G.blind || false, answer: G.answer, rows: G.rows, typed: G.typed, cells: G.cells, cur: G.cur, remaining: G.remaining, daily: G.daily || null });
   }
 
   /* ---------- Board ---------- */
@@ -1036,7 +1080,7 @@ input{-webkit-user-select:text;user-select:text}
       var L = locked(), t = [];
       for (var i = 0; i < G.n; i++) if (!L[i]) t.push(letters[i]);
       G.typed = t;
-      if (prefs.suggest) { G.cells = []; for (i = 1; i < G.n; i++) G.cells[i] = letters[i]; G.cur = G.n; }
+      if (prefs.suggest) { G.cells = []; for (i = s0(); i < G.n; i++) G.cells[i] = letters[i]; G.cur = G.n; }
       paintRow(G.rows.length);
       save();
       return;
@@ -1055,7 +1099,7 @@ input{-webkit-user-select:text;user-select:text}
     var tile = e.target.closest && e.target.closest('.tile');
     if (tile && canInput() && prefs.suggest && tile.parentNode === rowEl(G.rows.length)) {
       var i = Array.prototype.indexOf.call(tile.parentNode.children, tile);
-      if (i > 0) { G.cur = i; paintRow(G.rows.length); save(); }
+      if (i >= s0()) { G.cur = i; paintRow(G.rows.length); save(); }
     }
     focusNative();
   });
@@ -1103,7 +1147,7 @@ input{-webkit-user-select:text;user-select:text}
   function delLetter() {
     if (!canInput()) return;
     if (prefs.suggest) {
-      if (!G.cells[G.cur] && G.cur > 1) G.cur--;
+      if (!G.cells[G.cur] && G.cur > s0()) G.cur--;
       G.cells[G.cur] = '';
     } else {
       if (!G.typed.length) return;
@@ -1264,15 +1308,16 @@ input{-webkit-user-select:text;user-select:text}
     var parts = tok.split(':');
     return { w: parts[0], show: parts[1] || parts[0] };
   }
-  function labelFor(secs, strict) {
+  function labelFor(secs, strict, blind) {
     var m = secs ? t('per_guess', { s: secs }) : t('m_untimed');
+    if (blind) m += ' \u00B7 \uD83D\uDE48 ' + t('blind_tag');
     if (strict) {
       var o = CFG.STRICT.filter(function (x) { return x.id === strict; })[0];
       m += ' · ' + CFG.STRICT_NAME + ' ' + (o ? t(o.k) : strict).toLowerCase();
     }
     return m;
   }
-  function modeLabel() { return labelFor(G.secs, G.strict); }
+  function modeLabel() { return labelFor(G.secs, G.strict, G.blind); }
   function enter(el) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
   function showGame() {
     menu.hidden = true; gameEl.hidden = false; enter(gameEl);
@@ -1282,11 +1327,12 @@ input{-webkit-user-select:text;user-select:text}
     paintKeys();
     applyNative();
   }
-  function newGame(n, secs, strict, lang, daily, fixed) {
+  function newGame(n, secs, strict, lang, daily, fixed, blind) {
     strict = strict || null;
+    blind = !daily && !!(fixed ? fixed.blind : blind);
     lang = lang || prefs.lang;
     var pick = daily ? dailyAnswer(lang, n, daily) : fixed ? fixed : pickAnswer(lang, n);
-    G = { daily: daily || null, gk: daily ? dkey(lang, n, daily) : fixed ? 'C|' + fixed.code : gkeyOf(lang, n, secs, strict), n: n, lang: lang, secs: secs, strict: strict, vk: vkey(secs, strict), time: secs * 1000, timed: secs > 0, answer: pick.w, show: pick.show, rows: [], typed: [], cells: [], cur: 1, remaining: secs * 1000, over: false };
+    G = { daily: daily || null, gk: daily ? dkey(lang, n, daily) : fixed ? 'C|' + fixed.code : gkeyOf(lang, n, secs, strict, blind), n: n, lang: lang, secs: secs, strict: strict, blind: blind, vk: vkey(secs, strict, blind), time: secs * 1000, timed: secs > 0, answer: pick.w, show: pick.show, rows: [], typed: [], cells: [], cur: blind ? 0 : 1, remaining: secs * 1000, over: false };
     lock = false; paused = false;
     buildKeyboard(G.lang);
     buildBoard();
@@ -1300,7 +1346,7 @@ input{-webkit-user-select:text;user-select:text}
     if (!s) return;
     var secs = s.secs !== undefined ? s.secs : (s.timed ? 45 : 0);
     var strict = s.strict || null;
-    G = { daily: s.daily || null, gk: key, n: s.n, lang: s.lang || 'en', secs: secs, strict: strict, vk: vkey(secs, strict), time: secs * 1000, timed: secs > 0, answer: s.answer, show: s.show || s.answer, rows: s.rows, typed: s.typed || [], cells: s.cells || [], cur: s.cur || 1, remaining: s.remaining || secs * 1000, over: false };
+    G = { daily: s.daily || null, gk: key, n: s.n, lang: s.lang || 'en', secs: secs, strict: strict, blind: !!s.blind, vk: vkey(secs, strict, !!s.blind), time: secs * 1000, timed: secs > 0, answer: s.answer, show: s.show || s.answer, rows: s.rows, typed: s.typed || [], cells: s.cells || [], cur: s.cur !== undefined ? s.cur : (s.blind ? 0 : 1), remaining: s.remaining || secs * 1000, over: false };
     lock = false; paused = false;
     buildKeyboard(G.lang);
     buildBoard();
@@ -1317,7 +1363,7 @@ input{-webkit-user-select:text;user-select:text}
     pauseTimer();
     putGame(G.gk, null);
     var s;
-    lastShare = { daily: G.daily || null, lang: G.lang, n: G.n, won: won, rows: G.rows.map(rowStr), secs: G.secs, strict: G.strict, word: G.answer };
+    lastShare = { daily: G.daily || null, lang: G.lang, n: G.n, won: won, rows: G.rows.map(rowStr), secs: G.secs, strict: G.strict, blind: G.blind, word: G.answer };
     if (G.daily) { recordDaily(G.lang, G.n, G.daily, lastShare); s = dailyStats(G.lang, G.n); }
     else s = record(G.lang, G.n, G.vk, won, G.rows.length);
     var lg = store.get('lingo.log', []); lg.push([Date.now(), won ? 1 : 0, G.rows.length]); store.set('lingo.log', lg.slice(-3000));
@@ -1374,7 +1420,7 @@ input{-webkit-user-select:text;user-select:text}
   }
   /* Challenge links: ?g=lang-n-secs-strict-d-date  or  ?g=lang-n-secs-strict-w-index-check */
   function challengeCode(o) {
-    var head = [o.lang, o.n, o.secs || 0, o.strict ? o.strict.charAt(0) : 'x'].join('-');
+    var head = [o.lang, o.n, o.secs || 0, (o.strict ? o.strict.charAt(0) : 'x') + (o.blind ? 'b' : '')].join('-');
     if (o.daily) return head + '-d-' + o.daily;
     var list = answerList(o.lang, o.n), i;
     for (i = 0; i < list.length; i++) if (list[i].split(':')[0] === o.word) return head + '-w-' + (i ^ 0x5a3c).toString(36) + '-' + (hash32(o.word) % 1296).toString(36);
@@ -1388,9 +1434,9 @@ input{-webkit-user-select:text;user-select:text}
   function parseChallenge(code) {
     var q = String(code || '').split('-');
     if (q.length < 6 || !DATA[q[0]]) return null;
-    var n = +q[1], secs = +q[2], strict = q[3] === 'e' ? 'easy' : q[3] === 'h' ? 'hard' : null;
+    var n = +q[1], secs = +q[2], strict = q[3].charAt(0) === 'e' ? 'easy' : q[3].charAt(0) === 'h' ? 'hard' : null;
     if ([4, 5, 6].indexOf(n) < 0 || [0, 10, 25, 45].indexOf(secs) < 0) return null;
-    var o = { lang: q[0], n: n, secs: secs, strict: strict };
+    var o = { lang: q[0], n: n, secs: secs, strict: strict, blind: q[3].charAt(1) === 'b' };
     if (q[4] === 'd') {
       o.daily = q.slice(5).join('-');
       return /^\d{4}-\d\d-\d\d$/.test(o.daily) && o.daily <= todayStr() ? o : null;
@@ -1400,7 +1446,7 @@ input{-webkit-user-select:text;user-select:text}
     if (!tok) return null;
     var parts = tok.split(':');
     if ((hash32(parts[0]) % 1296).toString(36) !== q[6]) return null;
-    o.fixed = { w: parts[0], show: parts[1] || parts[0], code: code };
+    o.fixed = { w: parts[0], show: parts[1] || parts[0], code: code, blind: o.blind };
     return o;
   }
   function handleLink() {
@@ -1449,6 +1495,7 @@ input{-webkit-user-select:text;user-select:text}
     var opt = [];
     if (o.secs) opt.push('⏱' + o.secs + 's');
     if (o.strict) opt.push(o.strict === 'hard' ? '💀' : '😬');
+    if (o.blind) opt.push('🙈');
     if (opt.length) head += ' ' + opt.join(' ');
     var link = challengeURL(o);
     return head + '\n\n' + o.rows.map(function (r) { return r.split('').map(function (ch) { return sq[ch] || '⬛'; }).join(''); })  .join('\n') + (link ? '\n\n' + link : '');
@@ -1476,7 +1523,7 @@ input{-webkit-user-select:text;user-select:text}
   $('#toast').setAttribute('role', 'status');
   $('#shareBtn').addEventListener('click', function () { if (lastShare) doShare(shareText(lastShare)); });
   $('#dailyBtn').addEventListener('click', function () {
-    var d = todayStr(), L = prefs.lang, n = prefs.n, done = dailyHist(L, n)[d];
+    var d = todayStr(), L = prefs.lang, n = dailyN(), done = dailyHist(L, n)[d];
     if (done) { openDaily(d, L, n); return; }
     if (loadGames()[dkey(L, n, d)]) { resumeGame(dkey(L, n, d)); return; }
     newGame(n, curSecs(), curStrict(), L, d);
@@ -1682,8 +1729,12 @@ input{-webkit-user-select:text;user-select:text}
       : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
   }
   function renderMenu() {
+    $('.tag').textContent = t(prefs.blind ? 'tag_blind' : 'tag');
     Array.prototype.forEach.call(document.querySelectorAll('#segLen button'), function (b) {
       b.setAttribute('aria-pressed', String(+b.getAttribute('data-n') === prefs.n));
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('#segFirst button'), function (b) {
+      b.setAttribute('aria-pressed', String((b.getAttribute('data-blind') === '1') === !!prefs.blind));
     });
     Array.prototype.forEach.call(document.querySelectorAll('#segClock button'), function (b) {
       b.setAttribute('aria-pressed', String(+b.getAttribute('data-secs') === curSecs()));
@@ -1708,7 +1759,7 @@ input{-webkit-user-select:text;user-select:text}
     tgl('#hapBtn', prefs.haptics && canBuzz());
     $('#hapBtn').disabled = !canBuzz();
     $('#hapNote').textContent = canBuzz() ? t('set_haptics_note') : t('set_haptics_na');
-    var today = todayStr(), dn = dailyHist(prefs.lang, prefs.n)[today], dsv = loadGames()[dkey(prefs.lang, prefs.n, today)], dst = dailyStats(prefs.lang, prefs.n);
+    var today = todayStr(), dN = dailyN(), dn = dailyHist(prefs.lang, dN)[today], dsv = loadGames()[dkey(prefs.lang, dN, today)], dst = dailyStats(prefs.lang, dN);
     $('#dailyBtn').textContent = '☀️ ' + t(dn ? 'daily_done' : dsv ? 'daily_resume' : 'daily') + (dst.s ? ' · ' + t('streak') + ' ' + dst.s : '');
     var chal = Object.keys(loadGames()).filter(function (k) { return k.indexOf('C|') === 0; })[0];
     $('#chalBtn').hidden = !chal; $('#chalBtn').textContent = '🎯 ' + t('chal_resume'); $('#chalBtn').setAttribute('data-key', chal || '');
@@ -1729,7 +1780,7 @@ input{-webkit-user-select:text;user-select:text}
         }
         mb.appendChild(line);
       }
-      $('#tkSub').textContent = t('tk_sub', { a: Math.min(sv.rows.length + 1, CFG.ROWS), b: CFG.ROWS, n: sv.n }) + '\n' + labelFor(sv.secs || 0, sv.strict || null);
+      $('#tkSub').textContent = t('tk_sub', { a: Math.min(sv.rows.length + 1, CFG.ROWS), b: CFG.ROWS, n: sv.n }) + '\n' + labelFor(sv.secs || 0, sv.strict || null, sv.blind);
       $('#resumeBtn').innerHTML = ic('play') + '<span>' + t('resume') + '</span>';
       $('#newBtn').innerHTML = ic('plus') + '<span>' + t('tk_new') + '</span>';
     }
@@ -1755,6 +1806,10 @@ input{-webkit-user-select:text;user-select:text}
     var b = e.target.closest('button'); if (!b) return;
     prefs.skin = b.getAttribute('data-skin'); savePrefs(); applySkin(); renderMenu();
   });
+  $('#segFirst').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    prefs.blind = b.getAttribute('data-blind') === '1'; savePrefs(); renderMenu();
+  });
   $('#segClock').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     var secs = +b.getAttribute('data-secs');
@@ -1769,15 +1824,16 @@ input{-webkit-user-select:text;user-select:text}
   });
   $('#playBtn').addEventListener('click', function () {
     if (loadGames()[curKey()]) openDlg('dlgConfirm');
-    else newGame(prefs.n, curSecs(), curStrict());
+    else { var n0 = effN(); if (!prefs.n) rerollN(); newGame(n0, curSecs(), curStrict(), null, null, null, prefs.blind); }
   });
   $('#newBtn').addEventListener('click', function () { openDlg('dlgConfirm'); });
   $('#confirmYes').addEventListener('click', function () {
-    var k = curKey();
-    if (loadGames()[k]) record(prefs.lang, prefs.n, vkey(curSecs(), curStrict()), false, 0);
+    var k = curKey(), n0 = effN();
+    if (loadGames()[k]) record(prefs.lang, n0, vkey(curSecs(), curStrict(), prefs.blind), false, 0);
     putGame(k, null);
     closeDlg('dlgConfirm');
-    newGame(prefs.n, curSecs(), curStrict());
+    if (!prefs.n) { rerollN(); n0 = effN(); }
+    newGame(n0, curSecs(), curStrict(), null, null, null, prefs.blind);
   });
   $('#resumeBtn').addEventListener('click', function () { resumeGame(); });
   $('#menuBtn').addEventListener('click', function () {
@@ -1785,9 +1841,10 @@ input{-webkit-user-select:text;user-select:text}
     toMenu();
   });
   $('#againBtn').addEventListener('click', function () {
-    var n = G.n, secs = G.secs, st = G.strict, lg = G.lang;
+    var n = G.n, secs = G.secs, st = G.strict, lg = G.lang, bl = G.blind;
     closeDlg('dlgEnd');
-    newGame(n, secs, st, lg);
+    if (!prefs.n) { rerollN(); n = rndN; }
+    newGame(n, secs, st, lg, null, null, bl);
   });
   $('#endMenuBtn').addEventListener('click', function () { closeDlg('dlgEnd'); toMenu(); });
   $('#helpBtn').addEventListener('click', function () { openDlg('dlgHelp'); });
@@ -1819,7 +1876,7 @@ input{-webkit-user-select:text;user-select:text}
   });
 
   /* ---------- Stats dialog ---------- */
-  var sd = { n: 5, secs: 0, strict: null, lang: 'en' };
+  var sd = { n: 5, secs: 0, strict: null, blind: false, lang: 'en' };
   function renderStats() {
     Array.prototype.forEach.call(document.querySelectorAll('#stLen button'), function (b) {
       b.setAttribute('aria-pressed', String(+b.getAttribute('data-n') === sd.n));
@@ -1830,7 +1887,10 @@ input{-webkit-user-select:text;user-select:text}
     Array.prototype.forEach.call(document.querySelectorAll('#stStrict button'), function (b) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-strict') === (sd.strict || '')));
     });
-    var s = getStats(sd.lang, sd.n, vkey(sd.secs, sd.strict));
+    Array.prototype.forEach.call(document.querySelectorAll('#stFirst button'), function (b) {
+      b.setAttribute('aria-pressed', String((b.getAttribute('data-blind') === '1') === sd.blind));
+    });
+    var s = getStats(sd.lang, sd.n, vkey(sd.secs, sd.strict, sd.blind));
     $('#sPlayed').textContent = s.p;
     $('#sWin').textContent = s.p ? Math.round(100 * s.w / s.p) : 0;
     $('#sStreak').textContent = s.s;
@@ -1880,7 +1940,7 @@ input{-webkit-user-select:text;user-select:text}
     actDays = +b.getAttribute('data-days'); renderActivity();
   });
   $('#statsBtn').addEventListener('click', function () {
-    sd = { n: prefs.n, secs: curSecs(), strict: curStrict(), lang: prefs.lang };
+    sd = { n: prefs.n || 5, secs: curSecs(), strict: curStrict(), blind: !!prefs.blind, lang: prefs.lang };
     renderStats(); renderActivity(); openDlg('dlgStats');
   });
   $('#stLen').addEventListener('click', function (e) {
@@ -1890,6 +1950,10 @@ input{-webkit-user-select:text;user-select:text}
   $('#stTime').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
     sd.secs = +b.getAttribute('data-secs'); renderStats();
+  });
+  $('#stFirst').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    sd.blind = b.getAttribute('data-blind') === '1'; renderStats();
   });
   $('#stStrict').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -1953,7 +2017,7 @@ input{-webkit-user-select:text;user-select:text}
     box.appendChild(b);
   }
   function buildModes() {
-    ['#segLen', '#segClock', '#segStrict', '#stTime', '#stStrict'].forEach(function (sel) { $(sel).innerHTML = ''; });
+    ['#segLen', '#segClock', '#segStrict', '#segFirst', '#stTime', '#stStrict', '#stFirst'].forEach(function (sel) { $(sel).innerHTML = ''; });
     [4, 5, 6].forEach(function (n) {
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'oc len';
@@ -1964,6 +2028,18 @@ input{-webkit-user-select:text;user-select:text}
       b.appendChild(mini); b.appendChild(l);
       $('#segLen').appendChild(b);
     });
+    (function () {
+      var b = document.createElement('button');
+      b.type = 'button'; b.className = 'oc len'; b.setAttribute('data-n', 0); b.setAttribute('aria-pressed', 'false');
+      var mini = document.createElement('span'); mini.className = 'mini dice'; mini.setAttribute('aria-hidden', 'true'); mini.textContent = '\uD83C\uDFB2';
+      var l = document.createElement('b'); l.textContent = t('n_random');
+      b.appendChild(mini); b.appendChild(l);
+      $('#segLen').appendChild(b);
+    })();
+    oc($('#segFirst'), { 'data-blind': '0' }, '\uD83D\uDD24', t('first_given'), t('first_given_note'));
+    oc($('#segFirst'), { 'data-blind': '1' }, '\uD83D\uDE48', t('first_blind'), t('first_blind_note'));
+    addBtn($('#stFirst'), { 'data-blind': '0' }, t('first_given'));
+    addBtn($('#stFirst'), { 'data-blind': '1' }, '\uD83D\uDE48 ' + t('first_blind'));
     oc($('#segClock'), { 'data-secs': 0 }, '∞', t('c_none'));
     CFG.TIMES.forEach(function (x) { oc($('#segClock'), { 'data-secs': x.s }, x.em, t(x.k), x.s + 's'); });
     oc($('#segStrict'), { 'data-strict': '' }, '🙂', t('st_normal'));
