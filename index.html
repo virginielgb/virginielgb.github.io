@@ -85,6 +85,28 @@ body{margin:0}
 .fx .tile{position:absolute;left:0;top:0;--t:40px;will-change:transform}
 /* Colour-blind palette: orange and blue replace green and yellow */
 :root[data-cb="1"]{--ok:#f28e2b;--ok-ink:#1b0e00;--near:#5aa6f0;--near-ink:#021a33}
+.overlay:not([hidden]) .panel{animation:panelIn .22s ease-out}
+@keyframes panelIn{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:none}}
+.screen.enter{animation:enter .26s ease-out}
+@keyframes enter{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+#kb .key:active{transform:scale(.92)}
+.nums b.bump{animation:bump .6s ease-out}
+@keyframes bump{0%{transform:scale(1)}40%{transform:scale(1.35);color:var(--ok)}100%{transform:scale(1)}}
+.oc[aria-pressed="true"]{animation:pop .16s ease-out}
+a.btn{text-decoration:none;text-align:center;display:block}
+input[type=range]{width:140px;accent-color:var(--accent)}
+.act-h{margin:8px 0 0!important;font:400 18px/1.2 var(--font-display)!important}
+.bars{display:flex;align-items:flex-end;gap:2px;height:84px}
+.bars .col{flex:1 1 0;min-width:0;height:100%;display:flex;flex-direction:column;justify-content:flex-end}
+.bars .w{background:var(--ok);border-radius:3px 3px 0 0}
+.bars .l{background:var(--alert)}
+.bars .z{background:var(--line);height:2px;border-radius:1px}
+.barlbl{display:flex;justify-content:space-between;font-size:12px;color:var(--dim)}
+.tour-art{display:flex;justify-content:center;align-items:center;gap:6px;min-height:64px;font-size:34px}
+.tour-art .tile{--t:44px;font-size:24px}
+.dots{display:flex;justify-content:center;gap:8px}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--line);display:block}
+.dots i.on{background:var(--accent)}
 .ddboard{display:flex;justify-content:center}
 #ddResult,#ddNext{text-align:center;margin:0}
 #ddNext{color:var(--dim);font-size:14px}
@@ -204,7 +226,7 @@ input{-webkit-user-select:text;user-select:text}
 /* Game */
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-block:10px 4px}
 .top .info{font:700 14px/1.2 var(--font-body);color:var(--dim);text-align:center;flex:1;min-width:0}
-.top .spacer{width:78px}
+.top .spacer{width:78px;display:flex;justify-content:flex-end}
 .timer{display:flex;align-items:center;gap:10px;height:28px}
 .timer.off{visibility:hidden}
 .bar{flex:1;height:8px;border-radius:99px;background:var(--surface);overflow:hidden}
@@ -226,6 +248,8 @@ input{-webkit-user-select:text;user-select:text}
 .tile.filled{border-color:var(--dim);animation:pop .1s ease-out}
 .tile.hint{color:var(--ok);border-color:var(--ok)}
 .tile.cursor{border-color:var(--ink)}
+.tile.ghost{color:var(--ok);border:2px dashed var(--ok);opacity:.5;cursor:pointer}
+.tile.sel{border-style:solid;border-color:var(--ink);opacity:1;color:var(--dim)}
 .tile.ok{background:var(--ok);border-color:var(--ok);color:var(--ok-ink)}
 .tile.near{background:var(--near);border-color:var(--near);color:var(--near-ink)}
 .tile.miss{background:var(--miss);border-color:var(--miss);color:var(--miss-ink)}
@@ -234,7 +258,7 @@ input{-webkit-user-select:text;user-select:text}
 .tile.win{animation:bounce .7s ease both}
 .row.shake{animation:shake .4s}
 @keyframes pop{0%{transform:scale(.88)}100%{transform:scale(1)}}
-@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
+@keyframes flip{0%{transform:rotateX(0) scale(1)}50%{transform:rotateX(90deg) scale(1.06)}100%{transform:rotateX(0) scale(1)}}
 @keyframes bounce{0%,100%{transform:translateY(0)}35%{transform:translateY(-14px)}60%{transform:translateY(3px)}}
 @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
 
@@ -261,6 +285,7 @@ input{-webkit-user-select:text;user-select:text}
   border-radius:18px;padding:22px 20px;display:flex;flex-direction:column;gap:14px;
   box-shadow:inset 0 0 0 2px var(--line);
 }
+.panel > *{flex-shrink:0}
 .panel h2{margin:0;font:400 26px/1.1 var(--font-display);text-wrap:balance}
 .panel p{margin:0}
 .panel ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
@@ -336,7 +361,7 @@ input{-webkit-user-select:text;user-select:text}
     <div class="top">
       <button type="button" class="btn small" id="menuBtn" data-i18n="menu"></button>
       <div class="info" id="info"></div>
-      <div class="spacer" aria-hidden="true"></div>
+      <div class="spacer"><button type="button" class="btn small ico gear" id="gameSettingsBtn" data-i18n-aria="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h8.8M17.2 7H20M4 12h2.8M11.2 12H20M4 17h10.8M19.2 17H20"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="12" r="2.2"/><circle cx="17" cy="17" r="2.2"/></svg></button></div>
     </div>
     <div class="timer off" id="timer">
       <div class="bar"><div class="fill" id="fill"></div></div>
@@ -406,6 +431,19 @@ input{-webkit-user-select:text;user-select:text}
   </div>
 </div>
 
+<div class="overlay" id="dlgTour" hidden>
+  <div class="panel" role="dialog" aria-modal="true" data-i18n-aria="help_title">
+    <div class="tour-art" id="tourArt" aria-hidden="true"></div>
+    <h2 id="tourH"></h2>
+    <p id="tourP"></p>
+    <div class="dots" id="tourDots" aria-hidden="true"></div>
+    <div class="btns">
+      <button type="button" class="btn primary" id="tourNext"></button>
+      <button type="button" class="btn" id="tourSkip" data-i18n="tour_skip"></button>
+    </div>
+  </div>
+</div>
+
 <div class="overlay" id="dlgHelp" hidden>
   <div class="panel" role="dialog" aria-modal="true" data-i18n-aria="help_title">
     <h2 data-i18n="help_title"></h2>
@@ -419,7 +457,7 @@ input{-webkit-user-select:text;user-select:text}
       <li data-i18n="help7"></li>
       <li data-i18n="help8"></li>
     </ul>
-    <div class="btns"><button type="button" class="btn primary" data-close="dlgHelp" data-i18n="got_it"></button></div>
+    <div class="btns"><button type="button" class="btn" id="tourBtn" data-i18n="tour_replay"></button><button type="button" class="btn primary" data-close="dlgHelp" data-i18n="got_it"></button></div>
   </div>
 </div>
 
@@ -441,6 +479,19 @@ input{-webkit-user-select:text;user-select:text}
     </div>
     <div class="dist" id="sDist"></div>
     <div class="badge" id="stPsy" hidden></div>
+    <h3 class="act-h" data-i18n="act_title"></h3>
+    <div class="seg two" id="actRange">
+      <button type="button" data-days="7" aria-pressed="true" data-i18n="act_7"></button>
+      <button type="button" data-days="30" aria-pressed="false" data-i18n="act_30"></button>
+    </div>
+    <div class="nums">
+      <div><b id="actP">0</b><span data-i18n="played"></span></div>
+      <div><b id="actW">0</b><span data-i18n="win"></span></div>
+      <div><b id="actA">-</b><span data-i18n="act_avg"></span></div>
+      <div><b id="actD">0</b><span data-i18n="act_days"></span></div>
+    </div>
+    <div class="bars" id="actBars" role="img" data-i18n-aria="act_title"></div>
+    <div class="barlbl"><span id="actFrom"></span><span id="actTo"></span></div>
     <div class="btns"><button type="button" class="btn primary" data-close="dlgStats" data-i18n="close"></button></div>
   </div>
 </div>
@@ -460,6 +511,7 @@ input{-webkit-user-select:text;user-select:text}
     <div class="btns">
       <button type="button" class="btn primary" id="againBtn" data-i18n="again"></button>
       <button type="button" class="btn" id="shareBtn" data-i18n="share"></button>
+      <a class="btn" id="defBtn" target="_blank" rel="noopener" data-i18n="define"></a>
       <button type="button" class="btn" id="endMenuBtn" data-i18n="menu"></button>
     </div>
   </div>
@@ -508,8 +560,16 @@ input{-webkit-user-select:text;user-select:text}
       <button type="button" class="btn small tgl" id="soundBtn" aria-pressed="false"></button>
     </div>
     <div class="setrow">
+      <div class="lbl"><span data-i18n="set_volume"></span></div>
+      <input type="range" id="volRange" min="0" max="100" step="5" data-i18n-aria="set_volume">
+    </div>
+    <div class="setrow">
       <div class="lbl"><span data-i18n="set_haptics"></span><small id="hapNote"></small></div>
       <button type="button" class="btn small tgl" id="hapBtn" aria-pressed="false"></button>
+    </div>
+    <div class="setrow">
+      <div class="lbl"><span data-i18n="set_suggest"></span><small data-i18n="set_suggest_note"></small></div>
+      <button type="button" class="btn small tgl" id="sugBtn" aria-pressed="false"></button>
     </div>
     <div class="setrow">
       <div class="lbl"><span data-i18n="set_kbhints"></span><small data-i18n="set_kbhints_note"></small></div>
@@ -576,7 +636,7 @@ input{-webkit-user-select:text;user-select:text}
   function answerList(lang, n) { var k = lang + n; return answerCache[k] || (answerCache[k] = unmask(DATA[lang].answers[n]).split(' ')); }
 
   /* ---------- Prefs ---------- */
-  var prefs = Object.assign({ n: 5, mode: null, secs: 0, strict: 'easy', strictOn: false, sound: false, haptics: true, kbHints: true, terminal: false, cb: false, native: false, skin: null, lang: null }, store.get('lingo.prefs', {}));
+  var prefs = Object.assign({ n: 5, mode: null, secs: 0, strict: 'easy', strictOn: false, sound: false, haptics: true, kbHints: true, terminal: false, cb: false, suggest: false, tourDone: false, vol: 0.7, native: false, skin: null, lang: null }, store.get('lingo.prefs', {}));
   if (['charcoal', 'paper', 'forest'].concat(prefs.terminal ? ['terminal'] : []).indexOf(prefs.skin) === -1) {
     prefs.skin = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'paper' : 'charcoal';
   }
@@ -626,6 +686,12 @@ input{-webkit-user-select:text;user-select:text}
       strict_help_title: 'Strict mode', strict_intro: "Decides what happens when you submit something that isn't a real word.",
       strict_normal: "A word that doesn't exist is refused, and you simply try again.", strict_easy: "A word that doesn't exist costs you that guess; the row is spent.", strict_hard: "A word that doesn't exist ends the game.",
       strict_note: 'A word that is too short just shakes and never costs anything.',
+      tour1_h: 'Guess the word', tour1_p: 'The first letter is given. You have 6 tries to find the rest.',
+      tour2_h: 'Read the colours', tour2_p: 'Green: right place. Yellow: in the word, wrong place. Grey: not in the word. Green letters carry over to your next try.',
+      tour3_h: 'Make it yours', tour3_p: 'Pick a length, add a clock or strict mode, or try the daily word that everyone shares.',
+      tour_next: 'Next', tour_skip: 'Skip', tour_go: "Let's play", tour_replay: 'Replay the tour', define: 'Look up the word',
+      act_title: 'Activity · all modes', act_7: 'Last 7 days', act_30: 'Last 30 days', act_avg: 'Avg tries', act_days: 'Active days', set_volume: 'Volume',
+      set_suggest: 'Suggest good letters', set_suggest_note: 'Found letters appear faded; type over them or tap a tile to move the cursor',
       set_kbhints: 'Keyboard colours', set_kbhints_note: 'Colour the letters you have already tried',
       help_title: 'How to play',
       help1: 'The first letter is given. Find the word in 6 guesses.',
@@ -668,6 +734,12 @@ input{-webkit-user-select:text;user-select:text}
       strict_help_title: 'Mode strict', strict_intro: "Décide ce qui se passe quand vous validez un mot qui n'existe pas.",
       strict_normal: "Un mot qui n'existe pas est refusé : vous pouvez simplement réessayer.", strict_easy: "Un mot qui n'existe pas vous coûte l'essai : la ligne est perdue.", strict_hard: "Un mot qui n'existe pas met fin à la partie.",
       strict_note: "Un mot trop court tremble simplement, sans rien coûter.",
+      tour1_h: 'Devinez le mot', tour1_p: 'La première lettre est donnée. Vous avez 6 essais pour trouver le reste.',
+      tour2_h: 'Lisez les couleurs', tour2_p: "Vert : bien placée. Jaune : dans le mot, mal placée. Gris : absente. Les lettres vertes sont reportées à l'essai suivant.",
+      tour3_h: 'À vous de jouer', tour3_p: 'Choisissez la longueur, ajoutez un chrono ou le mode strict, ou tentez le mot du jour que tout le monde partage.',
+      tour_next: 'Suivant', tour_skip: 'Passer', tour_go: 'Jouer', tour_replay: 'Revoir la présentation', define: 'Voir la définition',
+      act_title: 'Activité · tous modes', act_7: '7 derniers jours', act_30: '30 derniers jours', act_avg: 'Essais moy.', act_days: 'Jours actifs', set_volume: 'Volume',
+      set_suggest: 'Suggérer les bonnes lettres', set_suggest_note: 'Les lettres trouvées apparaissent en transparence : tapez par-dessus ou touchez une case pour y placer le curseur',
       set_kbhints: 'Couleurs du clavier', set_kbhints_note: 'Colore les lettres déjà essayées',
       help_title: 'Règles du jeu',
       help1: 'La première lettre est donnée. Trouvez le mot en 6 essais.',
@@ -707,19 +779,31 @@ input{-webkit-user-select:text;user-select:text}
 
   /* ---------- Sound ---------- */
   var ac = null;
-  function beep(freq, dur, type, vol) {
-    if (!prefs.sound) return;
+  function beep(freq, dur, type, vol, when) {
+    if (!prefs.sound || !(prefs.vol > 0)) return;
     try {
       ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-      var o = ac.createOscillator(), g = ac.createGain();
+      var o = ac.createOscillator(), g = ac.createGain(), t0 = ac.currentTime + (when || 0), d = dur || 0.08;
       o.type = type || 'sine'; o.frequency.value = freq;
-      g.gain.value = vol || 0.05;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime((vol || 0.05) * (prefs.vol / 0.7), t0 + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
       o.connect(g); g.connect(ac.destination);
-      o.start();
-      g.gain.exponentialRampToValueAtTime(0.0001, ac.currentTime + (dur || 0.08));
-      o.stop(ac.currentTime + (dur || 0.08) + 0.02);
+      o.start(t0); o.stop(t0 + d + 0.02);
     } catch (e) {}
   }
+  function sfxTap(ch) { beep(460 + (((ch || 'a').charCodeAt(0) - 97) % 8) * 18, 0.035, 'sine', 0.035); }
+  function sfxTile(c) {
+    if (c === 'c') { beep(784, 0.14, 'triangle', 0.05); beep(1568, 0.08, 'sine', 0.012); }
+    else if (c === 'p') beep(587, 0.11, 'triangle', 0.045);
+    else beep(294, 0.08, 'sine', 0.04);
+  }
+  function sfxWin() {
+    [523, 659, 784, 1047].forEach(function (f, i) { beep(f, 0.18, 'triangle', 0.06, i * 0.11); });
+    beep(2093, 0.55, 'sine', 0.015, 0.33);
+  }
+  function sfxLose() { [196, 165, 131].forEach(function (f, i) { beep(f, 0.32, 'triangle', 0.05, i * 0.17); }); }
+  function sfxUnlock() { [392, 494, 587, 784, 988, 1175].forEach(function (f, i) { beep(f, 0.2, 'triangle', 0.05, i * 0.08); }); }
 
   /* ---------- Haptics (vibration; not available on iPhone browsers) ---------- */
   function canBuzz() { return typeof navigator.vibrate === 'function'; }
@@ -743,7 +827,7 @@ input{-webkit-user-select:text;user-select:text}
   function dlgOpen() { return !!document.querySelector('.overlay:not([hidden])'); }
   document.addEventListener('click', function (e) {
     var c = e.target.closest && e.target.closest('[data-close]');
-    if (c) closeDlg(c.getAttribute('data-close'));
+    if (c) { closeDlg(c.getAttribute('data-close')); if (c.getAttribute('data-close') === 'dlgSettings') afterSettings(); }
   });
 
   /* ---------- Scoring (standard Wordle rules for duplicate letters) ---------- */
@@ -826,11 +910,17 @@ input{-webkit-user-select:text;user-select:text}
     });
     return L;
   }
+  function resetEntry() { G.typed = []; G.cells = []; G.cur = 1; }
   function freeCount() { return locked().filter(function (x) { return !x; }).length; }
   function compose() {
     var L = locked(), k = 0, out = [];
     for (var i = 0; i < G.n; i++) {
-      if (L[i]) out.push({ ch: L[i], hint: true });
+      if (prefs.suggest && i > 0) {
+        if (G.cells[i]) out.push({ ch: G.cells[i], hint: false });
+        else if (L[i]) out.push({ ch: L[i], hint: true, ghost: true });
+        else out.push({ ch: '', hint: false });
+      }
+      else if (L[i]) out.push({ ch: L[i], hint: true });
       else if (k < G.typed.length) out.push({ ch: G.typed[k++], hint: false });
       else out.push({ ch: '', hint: false });
     }
@@ -840,7 +930,7 @@ input{-webkit-user-select:text;user-select:text}
   function save() {
     if (!G || G.over) return;
     if (!G.rows.length) { putGame(G.gk, null); return; }
-    putGame(G.gk, { n: G.n, lang: G.lang, show: G.show, secs: G.secs, strict: G.strict, answer: G.answer, rows: G.rows, typed: G.typed, remaining: G.remaining, daily: G.daily || null });
+    putGame(G.gk, { n: G.n, lang: G.lang, show: G.show, secs: G.secs, strict: G.strict, answer: G.answer, rows: G.rows, typed: G.typed, cells: G.cells, cur: G.cur, remaining: G.remaining, daily: G.daily || null });
   }
 
   /* ---------- Board ---------- */
@@ -874,9 +964,10 @@ input{-webkit-user-select:text;user-select:text}
         var u = tiles[i];
         u.textContent = c[i].ch;
         u.className = 'tile';
-        if (c[i].hint) u.classList.add('hint');
-        else if (c[i].ch) u.classList.add('filled');
-        else if (!cursor) { u.classList.add('cursor'); cursor = true; }
+        if (c[i].ghost) { u.classList.add('ghost'); if (prefs.suggest && G.cur === i) u.classList.add('sel'); }
+        else if (c[i].hint) u.classList.add('hint');
+        else if (c[i].ch) { u.classList.add('filled'); if (prefs.suggest && G.cur === i) u.classList.add('cursor'); }
+        else if (prefs.suggest ? G.cur === i : !cursor) { u.classList.add('cursor'); cursor = true; }
       }
     } else {
       for (i = 0; i < G.n; i++) { tiles[i].className = 'tile'; tiles[i].textContent = ''; }
@@ -945,6 +1036,7 @@ input{-webkit-user-select:text;user-select:text}
       var L = locked(), t = [];
       for (var i = 0; i < G.n; i++) if (!L[i]) t.push(letters[i]);
       G.typed = t;
+      if (prefs.suggest) { G.cells = []; for (i = 1; i < G.n; i++) G.cells[i] = letters[i]; G.cur = G.n; }
       paintRow(G.rows.length);
       save();
       return;
@@ -959,7 +1051,14 @@ input{-webkit-user-select:text;user-select:text}
   });
   nativeIn.addEventListener('focus', resetNative);
   $('#nativeEnter').addEventListener('click', function () { submit(); focusNative(); });
-  board.addEventListener('click', function () { focusNative(); });
+  board.addEventListener('click', function (e) {
+    var tile = e.target.closest && e.target.closest('.tile');
+    if (tile && canInput() && prefs.suggest && tile.parentNode === rowEl(G.rows.length)) {
+      var i = Array.prototype.indexOf.call(tile.parentNode.children, tile);
+      if (i > 0) { G.cur = i; paintRow(G.rows.length); save(); }
+    }
+    focusNative();
+  });
   function focusNative() {
     if (!prefs.native || gameEl.hidden || dlgOpen()) return;
     try { nativeIn.focus({ preventScroll: true }); } catch (e) { nativeIn.focus(); }
@@ -987,16 +1086,29 @@ input{-webkit-user-select:text;user-select:text}
   /* ---------- Input ---------- */
   function canInput() { return G && !G.over && !lock && !paused && !gameEl.hidden && !dlgOpen(); }
   function addLetter(ch) {
-    if (!canInput() || G.typed.length >= freeCount()) return;
+    if (!canInput()) return;
+    if (prefs.suggest) {
+      if (G.cur >= G.n) return;
+      G.cells[G.cur] = ch; G.cur++;
+      sfxTap(ch); buzz(8); paintRow(G.rows.length); save();
+      return;
+    }
+    if (G.typed.length >= freeCount()) return;
     G.typed.push(ch);
-    beep(520, 0.04);
+    sfxTap(ch);
     buzz(8);
     paintRow(G.rows.length);
     save();
   }
   function delLetter() {
-    if (!canInput() || !G.typed.length) return;
-    G.typed.pop();
+    if (!canInput()) return;
+    if (prefs.suggest) {
+      if (!G.cells[G.cur] && G.cur > 1) G.cur--;
+      G.cells[G.cur] = '';
+    } else {
+      if (!G.typed.length) return;
+      G.typed.pop();
+    }
     buzz(8);
     paintRow(G.rows.length);
     save();
@@ -1023,7 +1135,7 @@ input{-webkit-user-select:text;user-select:text}
     lock = true;
     var res = score(g, G.answer), r = G.rows.length;
     G.rows.push({ l: g.split(''), r: res, missed: false });
-    G.typed = [];
+    resetEntry();
     G.remaining = G.time;
     save();
     announce(g, res);
@@ -1040,7 +1152,7 @@ input{-webkit-user-select:text;user-select:text}
     lock = true;
     var r = G.rows.length, hard = G.strict === 'hard';
     G.rows.push({ l: g.split(''), r: null, missed: true });
-    G.typed = [];
+    resetEntry();
     paintRow(r);
     var el = rowEl(r);
     el.classList.add('shake');
@@ -1063,7 +1175,7 @@ input{-webkit-user-select:text;user-select:text}
       t.classList.add('flip');
       setTimeout(function () {
         t.className = 'tile flip ' + cls(res[i]);
-        beep(res[i] === 'c' ? 700 : res[i] === 'p' ? 540 : 330, 0.09, 'triangle');
+        sfxTile(res[i]);
         buzz(res[i] === 'c' ? 28 : res[i] === 'p' ? 14 : 5);
       }, i * STEP + STEP);
     });
@@ -1100,7 +1212,7 @@ input{-webkit-user-select:text;user-select:text}
     lock = true;
     var r = G.rows.length, c = compose();
     G.rows.push({ l: c.map(function (x) { return x.ch; }), r: null, missed: true });
-    G.typed = [];
+    resetEntry();
     G.remaining = G.time;
     paintRow(r);
     var el = rowEl(r);
@@ -1161,8 +1273,9 @@ input{-webkit-user-select:text;user-select:text}
     return m;
   }
   function modeLabel() { return labelFor(G.secs, G.strict); }
+  function enter(el) { el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter'); }
   function showGame() {
-    menu.hidden = true; gameEl.hidden = false;
+    menu.hidden = true; gameEl.hidden = false; enter(gameEl);
     $('#info').textContent = (G.daily ? '☀️ ' : '') + t('letters_mode', { n: G.n, m: modeLabel() });
     timerEl.classList.toggle('off', !G.timed);
     if (G.timed) timerUI();
@@ -1173,7 +1286,7 @@ input{-webkit-user-select:text;user-select:text}
     strict = strict || null;
     lang = lang || prefs.lang;
     var pick = daily ? dailyAnswer(lang, n, daily) : fixed ? fixed : pickAnswer(lang, n);
-    G = { daily: daily || null, gk: daily ? dkey(lang, n, daily) : fixed ? 'C|' + fixed.code : gkeyOf(lang, n, secs, strict), n: n, lang: lang, secs: secs, strict: strict, vk: vkey(secs, strict), time: secs * 1000, timed: secs > 0, answer: pick.w, show: pick.show, rows: [], typed: [], remaining: secs * 1000, over: false };
+    G = { daily: daily || null, gk: daily ? dkey(lang, n, daily) : fixed ? 'C|' + fixed.code : gkeyOf(lang, n, secs, strict), n: n, lang: lang, secs: secs, strict: strict, vk: vkey(secs, strict), time: secs * 1000, timed: secs > 0, answer: pick.w, show: pick.show, rows: [], typed: [], cells: [], cur: 1, remaining: secs * 1000, over: false };
     lock = false; paused = false;
     buildKeyboard(G.lang);
     buildBoard();
@@ -1187,7 +1300,7 @@ input{-webkit-user-select:text;user-select:text}
     if (!s) return;
     var secs = s.secs !== undefined ? s.secs : (s.timed ? 45 : 0);
     var strict = s.strict || null;
-    G = { daily: s.daily || null, gk: key, n: s.n, lang: s.lang || 'en', secs: secs, strict: strict, vk: vkey(secs, strict), time: secs * 1000, timed: secs > 0, answer: s.answer, show: s.show || s.answer, rows: s.rows, typed: s.typed || [], remaining: s.remaining || secs * 1000, over: false };
+    G = { daily: s.daily || null, gk: key, n: s.n, lang: s.lang || 'en', secs: secs, strict: strict, vk: vkey(secs, strict), time: secs * 1000, timed: secs > 0, answer: s.answer, show: s.show || s.answer, rows: s.rows, typed: s.typed || [], cells: s.cells || [], cur: s.cur || 1, remaining: s.remaining || secs * 1000, over: false };
     lock = false; paused = false;
     buildKeyboard(G.lang);
     buildBoard();
@@ -1207,6 +1320,7 @@ input{-webkit-user-select:text;user-select:text}
     lastShare = { daily: G.daily || null, lang: G.lang, n: G.n, won: won, rows: G.rows.map(rowStr), secs: G.secs, strict: G.strict, word: G.answer };
     if (G.daily) { recordDaily(G.lang, G.n, G.daily, lastShare); s = dailyStats(G.lang, G.n); }
     else s = record(G.lang, G.n, G.vk, won, G.rows.length);
+    var lg = store.get('lingo.log', []); lg.push([Date.now(), won ? 1 : 0, G.rows.length]); store.set('lingo.log', lg.slice(-3000));
     var perfect = won && G.rows.length === 1, unlocked = false;
     if (perfect) store.set('lingo.psy', (store.get('lingo.psy', 0) || 0) + 1);
     var run = won ? (store.get('lingo.run', 0) || 0) + 1 : 0;
@@ -1220,9 +1334,9 @@ input{-webkit-user-select:text;user-select:text}
         t.classList.add('win');
       });
       buzz([30, 50, 30, 50, 90]);
-      [523, 659, 784, 1047].forEach(function (f, i) { setTimeout(function () { beep(f, 0.14, 'triangle'); }, i * 110); });
+      sfxWin();
     } else {
-      beep(150, 0.4, 'sawtooth', 0.04);
+      sfxLose();
       buzz(170);
     }
     setTimeout(function () {
@@ -1236,9 +1350,13 @@ input{-webkit-user-select:text;user-select:text}
       $('#eWin').textContent = s.p ? Math.round(100 * s.w / s.p) : 0;
       $('#ePlayed').textContent = s.p;
       $('#endBadge').hidden = !perfect;
-      if (perfect) { $('#endBadge').textContent = t('psychic'); confetti(); }
+      if (perfect) $('#endBadge').textContent = t('psychic');
+      if (won) confetti(perfect ? 90 : 36);
+      var sb = $('#eStreak'); sb.classList.remove('bump');
+      if (won && s.s > 1) { void sb.offsetWidth; sb.classList.add('bump'); }
+      $('#defBtn').href = 'https://' + (G.lang === 'fr' ? 'fr' : 'en') + '.wiktionary.org/wiki/' + encodeURIComponent(G.show || G.answer);
       openDlg('dlgEnd');
-      if (unlocked) { renderMenu(); toast(t('unlocked'), 3500); }
+      if (unlocked) { renderMenu(); toast(t('unlocked'), 3500); sfxUnlock(); }
     }, won ? 1000 : 600);
   }
 
@@ -1392,8 +1510,9 @@ input{-webkit-user-select:text;user-select:text}
   }
   $('#ddShare').addEventListener('click', function () { if (ddCur) doShare(shareText(ddCur)); });
   document.addEventListener('click', function (e) { if ($('#dlgDaily').hidden) clearInterval(ddTimer); });
+  $('#sugBtn').addEventListener('click', function () { prefs.suggest = !prefs.suggest; savePrefs(); renderMenu(); if (G && G.rows && !G.over) { resetEntry(); paintRow(G.rows.length); save(); } });
   $('#cbBtn').addEventListener('click', function () { prefs.cb = !prefs.cb; savePrefs(); applySkin(); renderMenu(); });
-  var DATA_KEYS = ['lingo.prefs', 'lingo.stats', 'lingo.games', 'lingo.daily', 'lingo.psy', 'lingo.run'];
+  var DATA_KEYS = ['lingo.prefs', 'lingo.stats', 'lingo.games', 'lingo.daily', 'lingo.psy', 'lingo.run', 'lingo.log'];
   function backupText() {
     var o = { linguess: 1 };
     DATA_KEYS.forEach(function (k) { var v = store.get(k, null); if (v !== null) o[k] = v; });
@@ -1434,14 +1553,37 @@ input{-webkit-user-select:text;user-select:text}
       return;
     }
     clearTimeout(resetTimer); resetTimer = 0; resetBtnLabel(false);
-    ['lingo.stats', 'lingo.daily', 'lingo.psy', 'lingo.run'].forEach(function (k) { store.del(k); });
+    ['lingo.stats', 'lingo.daily', 'lingo.psy', 'lingo.run', 'lingo.log'].forEach(function (k) { store.del(k); });
     renderMenu(); toast(t('data_done'));
   });
 
+  /* ---------- First-launch tour ---------- */
+  var tourStep = 0;
+  var TOUR = [
+    { k: 'tour1', art: [['L', 'hint'], ['', 'cursor'], ['', ''], ['', ''], ['', '']] },
+    { k: 'tour2', art: [['L', 'ok'], ['I', 'near'], ['N', 'miss'], ['G', 'ok']] },
+    { k: 'tour3', emo: '🐢 🏃 ⚡ ☀️' }
+  ];
+  function renderTour() {
+    var st = TOUR[tourStep], art = $('#tourArt'), dots = $('#tourDots');
+    art.innerHTML = '';
+    if (st.art) st.art.forEach(function (a) { var d = document.createElement('div'); d.className = 'tile ' + a[1]; d.textContent = a[0]; art.appendChild(d); });
+    else art.textContent = st.emo;
+    $('#tourH').textContent = t(st.k + '_h'); $('#tourP').textContent = t(st.k + '_p');
+    dots.innerHTML = '';
+    TOUR.forEach(function (x, i) { var d = document.createElement('i'); if (i === tourStep) d.className = 'on'; dots.appendChild(d); });
+    $('#tourNext').textContent = t(tourStep === TOUR.length - 1 ? 'tour_go' : 'tour_next');
+  }
+  function openTour() { tourStep = 0; renderTour(); openDlg('dlgTour'); }
+  function endTour() { closeDlg('dlgTour'); if (!prefs.tourDone) { prefs.tourDone = true; savePrefs(); } }
+  $('#tourNext').addEventListener('click', function () { if (tourStep < TOUR.length - 1) { tourStep++; renderTour(); } else endTour(); });
+  $('#tourSkip').addEventListener('click', endTour);
+  $('#tourBtn').addEventListener('click', function () { closeDlg('dlgHelp'); openTour(); });
+
   /* ---------- Easter eggs ---------- */
-  function confetti() {
+  function confetti(count) {
     var box = $('#fx'), cols = ['var(--ok)', 'var(--near)', 'var(--alert)', 'var(--ink)'], i;
-    for (i = 0; i < 70; i++) {
+    for (i = 0; i < (count || 70); i++) {
       var p = document.createElement('i');
       p.style.left = (Math.random() * 100) + '%';
       p.style.background = cols[i % 4];
@@ -1528,7 +1670,7 @@ input{-webkit-user-select:text;user-select:text}
           t2.style.animationDelay = (i * 80) + 'ms'; t2.classList.add('win');
           setTimeout(function () { t2.classList.remove('win'); t2.style.animationDelay = ''; }, 1500);
         });
-        beep(784, 0.12, 'triangle');
+        sfxTile('c');
       }
     });
   })();
@@ -1558,9 +1700,11 @@ input{-webkit-user-select:text;user-select:text}
     });
     function tgl(id, on) { var b = $(id); b.textContent = t(on ? 'tg_on' : 'tg_off'); b.setAttribute('aria-pressed', String(on)); }
     tgl('#soundBtn', prefs.sound);
+    $('#volRange').value = Math.round(prefs.vol * 100);
     tgl('#nativeBtn', prefs.native);
     tgl('#kbhBtn', prefs.kbHints);
     tgl('#cbBtn', prefs.cb);
+    tgl('#sugBtn', prefs.suggest);
     tgl('#hapBtn', prefs.haptics && canBuzz());
     $('#hapBtn').disabled = !canBuzz();
     $('#hapNote').textContent = canBuzz() ? t('set_haptics_note') : t('set_haptics_na');
@@ -1592,8 +1736,9 @@ input{-webkit-user-select:text;user-select:text}
   }
   function toMenu() {
     pauseTimer();
-    gameEl.hidden = true; menu.hidden = false;
+    gameEl.hidden = true; menu.hidden = false; enter(menu);
     nativeIn.blur();
+    if (!prefs.tourDone) openTour();
     fitViewport();
     renderMenu();
   }
@@ -1652,9 +1797,23 @@ input{-webkit-user-select:text;user-select:text}
     prefs.native = !prefs.native; savePrefs(); renderMenu();
   });
   $('#settingsBtn').addEventListener('click', function () { openDlg('dlgSettings'); });
+  /* Settings during a game: the timer is paused while the dialog is open and resumes when it closes */
+  $('#gameSettingsBtn').addEventListener('click', function () {
+    if (G && !G.over) pauseTimer();
+    renderMenu(); openDlg('dlgSettings');
+  });
+  function afterSettings() {
+    if (!G || gameEl.hidden) return;
+    $('#info').textContent = (G.daily ? '☀️ ' : '') + t('letters_mode', { n: G.n, m: modeLabel() });
+    applyNative(); paintAll(); paintKeys();
+    if (G.timed) timerUI();
+    if (!G.over && !lock && !paused) startTimer();
+  }
   $('#hapBtn').addEventListener('click', function () {
     prefs.haptics = !prefs.haptics; savePrefs(); renderMenu(); buzz(25);
   });
+  $('#volRange').addEventListener('input', function () { prefs.vol = this.value / 100; savePrefs(); });
+  $('#volRange').addEventListener('change', function () { sfxWin(); });
   $('#soundBtn').addEventListener('click', function () {
     prefs.sound = !prefs.sound; savePrefs(); renderMenu(); beep(660, 0.1);
   });
@@ -1688,9 +1847,41 @@ input{-webkit-user-select:text;user-select:text}
       d.appendChild(l); d.appendChild(b); box.appendChild(d);
     });
   }
+  var actDays = 7;
+  function localDay(ms) { var d = new Date(ms); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function renderActivity() {
+    Array.prototype.forEach.call(document.querySelectorAll('#actRange button'), function (b) { b.setAttribute('aria-pressed', String(+b.getAttribute('data-days') === actDays)); });
+    var now = new Date(), keys = [], map = {}, i, k;
+    for (i = actDays - 1; i >= 0; i--) { k = localDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() - i, 12).getTime()); keys.push(k); map[k] = { w: 0, l: 0 }; }
+    var P = 0, W = 0, GS = 0, act = 0;
+    (store.get('lingo.log', []) || []).forEach(function (e) {
+      var b = map[localDay(e[0])]; if (!b) return;
+      P++; if (e[1]) { b.w++; W++; GS += e[2]; } else b.l++;
+    });
+    var max = 1;
+    keys.forEach(function (x) { var tt = map[x].w + map[x].l; if (tt) act++; max = Math.max(max, tt); });
+    $('#actP').textContent = P; $('#actW').textContent = P ? Math.round(100 * W / P) + '%' : '-';
+    $('#actA').textContent = W ? (GS / W).toFixed(1) : '-'; $('#actD').textContent = act;
+    var box = $('#actBars'); box.innerHTML = '';
+    keys.forEach(function (x) {
+      var c = document.createElement('div'), b = map[x]; c.className = 'col';
+      if (!b.w && !b.l) { var z = document.createElement('div'); z.className = 'z'; c.appendChild(z); }
+      else {
+        if (b.l) { var l = document.createElement('div'); l.className = 'l'; l.style.height = (100 * b.l / max) + '%'; c.appendChild(l); }
+        if (b.w) { var w = document.createElement('div'); w.className = 'w'; w.style.height = (100 * b.w / max) + '%'; c.appendChild(w); }
+      }
+      c.title = x + ': ' + (b.w + b.l);
+      box.appendChild(c);
+    });
+    $('#actFrom').textContent = keys[0].slice(5); $('#actTo').textContent = keys[keys.length - 1].slice(5);
+  }
+  $('#actRange').addEventListener('click', function (e) {
+    var b = e.target.closest('button'); if (!b) return;
+    actDays = +b.getAttribute('data-days'); renderActivity();
+  });
   $('#statsBtn').addEventListener('click', function () {
     sd = { n: prefs.n, secs: curSecs(), strict: curStrict(), lang: prefs.lang };
-    renderStats(); openDlg('dlgStats');
+    renderStats(); renderActivity(); openDlg('dlgStats');
   });
   $('#stLen').addEventListener('click', function (e) {
     var b = e.target.closest('button'); if (!b) return;
@@ -1787,6 +1978,10 @@ input{-webkit-user-select:text;user-select:text}
   buildKeyboard(prefs.lang);
   renderMenu();
   handleLink();
+  if (!prefs.tourDone) {
+    if (store.get('lingo.stats', null) || store.get('lingo.daily', null)) { prefs.tourDone = true; savePrefs(); }
+    else if (gameEl.hidden) openTour();
+  }
   setupInstall();
 })();
 </script>

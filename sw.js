@@ -1,6 +1,6 @@
 /* Linguess service worker: cache the app shell, work offline, refresh in the background.
    Bump VERSION when you want to force every device to drop the old cache. */
-const VERSION = 'linguess-c25de73a';
+const VERSION = 'linguess-515209b0';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'icon-180.png'];
 
 self.addEventListener('install', (e) => {
