@@ -227,7 +227,11 @@ input{-webkit-user-select:text;user-select:text}
 /* Game */
 .top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-block:10px 4px}
 .top .info{font:700 14px/1.2 var(--font-body);color:var(--dim);text-align:center;flex:1;min-width:0}
-.top .spacer{width:78px;display:flex;justify-content:flex-end}
+.top .spacer{min-width:78px;display:flex;justify-content:flex-end;gap:6px}
+#micBtn.on{background:var(--alert);color:#fff}
+#tvMic{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin:14px 0;padding:24px;border:0;border-radius:18px;background:var(--accent);color:var(--accent-ink);font:400 22px/1 var(--font-display);cursor:pointer}
+#tvMic.on{background:var(--alert);color:#fff}
+#tvBtn[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
 .timer{display:flex;align-items:center;gap:10px;height:28px}
 .timer.off{visibility:hidden}
 .bar{flex:1;height:8px;border-radius:99px;background:var(--surface);overflow:hidden}
@@ -360,6 +364,7 @@ input{-webkit-user-select:text;user-select:text}
       <button type="button" class="btn small ico" id="statsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span data-i18n="stats"></span></button>
       <button type="button" class="btn small ico" id="helpBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1.1.9-1.1 1.7"/><path d="M12 17.1v.1"/></svg><span data-i18n="howto"></span></button>
       <button type="button" class="btn small ico" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h8.8M17.2 7H20M4 12h2.8M11.2 12H20M4 17h10.8M19.2 17H20"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="12" r="2.2"/><circle cx="17" cy="17" r="2.2"/></svg><span data-i18n="settings"></span></button>
+      <button type="button" class="btn small ico" id="tvBtn" aria-pressed="false" aria-label="TV mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg><span>TV</span></button>
     </div>
   </section>
 
@@ -367,7 +372,7 @@ input{-webkit-user-select:text;user-select:text}
     <div class="top">
       <button type="button" class="btn small" id="menuBtn" data-i18n="menu"></button>
       <div class="info" id="info"></div>
-      <div class="spacer"><button type="button" class="btn small ico gear" id="gameSettingsBtn" data-i18n-aria="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h8.8M17.2 7H20M4 12h2.8M11.2 12H20M4 17h10.8M19.2 17H20"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="12" r="2.2"/><circle cx="17" cy="17" r="2.2"/></svg></button></div>
+      <div class="spacer"><button type="button" class="btn small ico" id="micBtn" hidden aria-label="Speak your guess"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="button" class="btn small ico gear" id="gameSettingsBtn" data-i18n-aria="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h8.8M17.2 7H20M4 12h2.8M11.2 12H20M4 17h10.8M19.2 17H20"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="12" r="2.2"/><circle cx="17" cy="17" r="2.2"/></svg></button></div>
     </div>
     <div class="timer off" id="timer">
       <div class="bar"><div class="fill" id="fill"></div></div>
@@ -379,6 +384,7 @@ input{-webkit-user-select:text;user-select:text}
       <button type="button" class="btn small" id="nativeEnter" data-i18n="enter"></button>
     </div>
     <div class="kb" id="kb"></div>
+    <button type="button" id="tvMic" hidden><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>Speak</button>
   </section>
 </div>
 
@@ -532,6 +538,14 @@ input{-webkit-user-select:text;user-select:text}
   </div>
 </div>
 
+<div class="overlay" id="dlgVoiceFail" hidden>
+  <div class="panel" role="alertdialog" aria-modal="true" aria-label="Voice isn't working">
+    <h2>Voice isn't working</h2>
+    <p class="dim" id="vfMsg"></p>
+    <p class="dim">The keyboard is coming back so you can keep playing. The mic button stays at the top.</p>
+    <div class="btns"><button type="button" class="btn primary" id="vfOk" data-close="dlgVoiceFail">Show keyboard</button></div>
+  </div>
+</div>
 <div class="overlay" id="dlgConfirm" hidden>
   <div class="panel" role="dialog" aria-modal="true" data-i18n-aria="confirm_title">
     <h2 data-i18n="confirm_title"></h2>
@@ -578,6 +592,10 @@ input{-webkit-user-select:text;user-select:text}
     <div class="setrow">
       <div class="lbl"><span data-i18n="set_suggest"></span><small data-i18n="set_suggest_note"></small></div>
       <button type="button" class="btn small tgl" id="sugBtn" aria-pressed="false"></button>
+    </div>
+    <div class="setrow">
+      <div class="lbl"><span data-i18n="set_voiceenter"></span><small data-i18n="set_voiceenter_note"></small></div>
+      <button type="button" class="btn small tgl" id="voiceEnBtn" aria-pressed="false"></button>
     </div>
     <div class="setrow">
       <div class="lbl"><span data-i18n="set_kbhints"></span><small data-i18n="set_kbhints_note"></small></div>
@@ -644,7 +662,7 @@ input{-webkit-user-select:text;user-select:text}
   function answerList(lang, n) { var k = lang + n; return answerCache[k] || (answerCache[k] = unmask(DATA[lang].answers[n]).split(' ')); }
 
   /* ---------- Prefs ---------- */
-  var prefs = Object.assign({ n: 5, mode: null, secs: 0, strict: 'easy', strictOn: false, blind: false, sound: false, haptics: true, kbHints: true, terminal: false, cb: false, suggest: false, tourDone: false, vol: 0.7, native: false, skin: null, lang: null }, store.get('lingo.prefs', {}));
+  var prefs = Object.assign({ n: 5, mode: null, secs: 0, strict: 'easy', strictOn: false, blind: false, sound: false, haptics: true, kbHints: true, terminal: false, cb: false, suggest: false, tourDone: false, vol: 0.7, native: false, voiceEnter: false, tv: false, tvPrev: null, skin: null, lang: null }, store.get('lingo.prefs', {}));
   if (['auto', 'charcoal', 'paper', 'forest'].concat(prefs.terminal ? ['terminal'] : []).indexOf(prefs.skin) === -1) prefs.skin = 'auto';
   var lightMQ = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
   function effSkin() { return prefs.skin === 'auto' ? (lightMQ && lightMQ.matches ? 'paper' : 'charcoal') : prefs.skin; }
@@ -701,6 +719,7 @@ input{-webkit-user-select:text;user-select:text}
       tour_next: 'Next', tour_skip: 'Skip', tour_go: "Let's play", tour_replay: 'Replay the tour', define: 'Look up the word',
       act_title: 'Activity · all modes', act_7: 'Last 7 days', act_30: 'Last 30 days', act_avg: 'Avg tries', act_days: 'Active days', set_volume: 'Volume',
       set_suggest: 'Suggest good letters', set_suggest_note: 'Found letters appear faded; type over them or tap a tile to move the cursor',
+      set_voiceenter: 'Auto-enter voice guesses', set_voiceenter_note: 'Submit the row right after you speak and spell (English)',
       set_kbhints: 'Keyboard colours', set_kbhints_note: 'Colour the letters you have already tried',
       help_title: 'How to play',
       help1: 'The first letter is given. Find the word in 6 guesses.',
@@ -749,6 +768,7 @@ input{-webkit-user-select:text;user-select:text}
       tour_next: 'Suivant', tour_skip: 'Passer', tour_go: 'Jouer', tour_replay: 'Revoir la présentation', define: 'Voir la définition',
       act_title: 'Activité · tous modes', act_7: '7 derniers jours', act_30: '30 derniers jours', act_avg: 'Essais moy.', act_days: 'Jours actifs', set_volume: 'Volume',
       set_suggest: 'Suggérer les bonnes lettres', set_suggest_note: 'Les lettres trouvées apparaissent en transparence : tapez par-dessus ou touchez une case pour y placer le curseur',
+      set_voiceenter: 'Validation vocale automatique', set_voiceenter_note: "Valide la ligne juste après l'épellation (anglais)",
       set_kbhints: 'Couleurs du clavier', set_kbhints_note: 'Colore les lettres déjà essayées',
       help_title: 'Règles du jeu',
       help1: 'La première lettre est donnée. Trouvez le mot en 6 essais.',
@@ -1103,13 +1123,15 @@ input{-webkit-user-select:text;user-select:text}
     }
     focusNative();
   });
+  /* TV mode hides the keyboard, but only where voice works (English, and a recognizer exists) */
+  function tvKb() { return !!(prefs.tv && !tvFallback && typeof Voice !== 'undefined' && Voice && Voice.ok && G && G.lang === 'en'); }
   function focusNative() {
-    if (!prefs.native || gameEl.hidden || dlgOpen()) return;
+    if (!prefs.native || tvKb() || gameEl.hidden || dlgOpen()) return;
     try { nativeIn.focus({ preventScroll: true }); } catch (e) { nativeIn.focus(); }
   }
   function fitViewport() {
     var vv = window.visualViewport, root = document.documentElement, app = $('#app');
-    if (vv && prefs.native && !gameEl.hidden) {
+    if (vv && prefs.native && !tvKb() && !gameEl.hidden) {
       app.style.height = vv.height + 'px';
       root.style.setProperty('--u', (vv.height / 100) + 'px');
       window.scrollTo(0, 0);
@@ -1119,11 +1141,13 @@ input{-webkit-user-select:text;user-select:text}
     }
   }
   function applyNative() {
-    kb.hidden = prefs.native;
-    $('#nativeBar').hidden = !prefs.native;
+    var tv = tvKb();
+    kb.hidden = prefs.native || tv;
+    $('#nativeBar').hidden = !prefs.native || tv;
     resetNative();
     fitViewport();
     focusNative();
+    updateMic();
   }
   if (window.visualViewport) window.visualViewport.addEventListener('resize', fitViewport);
 
@@ -1326,6 +1350,7 @@ input{-webkit-user-select:text;user-select:text}
     if (G.timed) timerUI();
     paintKeys();
     applyNative();
+    updateMic();
   }
   function newGame(n, secs, strict, lang, daily, fixed, blind) {
     strict = strict || null;
@@ -1756,6 +1781,8 @@ input{-webkit-user-select:text;user-select:text}
     tgl('#kbhBtn', prefs.kbHints);
     tgl('#cbBtn', prefs.cb);
     tgl('#sugBtn', prefs.suggest);
+    tgl('#voiceEnBtn', prefs.voiceEnter);
+    $('#tvBtn').setAttribute('aria-pressed', String(!!prefs.tv));
     tgl('#hapBtn', prefs.haptics && canBuzz());
     $('#hapBtn').disabled = !canBuzz();
     $('#hapNote').textContent = canBuzz() ? t('set_haptics_note') : t('set_haptics_na');
@@ -1850,6 +1877,23 @@ input{-webkit-user-select:text;user-select:text}
   $('#helpBtn').addEventListener('click', function () { openDlg('dlgHelp'); });
   $('#strictHelp').addEventListener('click', function () { openDlg('dlgStrict'); });
   $('#kbhBtn').addEventListener('click', function () { prefs.kbHints = !prefs.kbHints; savePrefs(); renderMenu(); if (G && G.rows) paintKeys(); });
+  /* TV mode: a preset (10 s, Easy strict, first letter given) plus no keyboard. Switching it off restores the earlier choices. */
+  $('#tvBtn').addEventListener('click', function () {
+    tvFallback = false; voiceMisses = 0;   // a fresh start for voice
+    if (!prefs.tv) {
+      prefs.tvPrev = { mode: prefs.mode, secs: prefs.secs, strictOn: prefs.strictOn, strict: prefs.strict, blind: prefs.blind };
+      prefs.mode = 'timed'; prefs.secs = 10; prefs.strictOn = true; prefs.strict = 'easy'; prefs.blind = false;
+      prefs.tv = true;
+    } else {
+      prefs.tv = false;
+      if (prefs.tvPrev) Object.assign(prefs, prefs.tvPrev);
+      prefs.tvPrev = null;
+    }
+    savePrefs(); renderMenu(); applyNative();
+    var vOk = Voice.ok && prefs.lang === 'en';
+    toast(!prefs.tv ? 'TV mode off' : vOk ? 'TV mode on · 10 s, Easy, first letter given, voice only' : 'TV mode on · keyboard stays: voice needs English and a microphone', 3200);
+  });
+  $('#voiceEnBtn').addEventListener('click', function () { prefs.voiceEnter = !prefs.voiceEnter; savePrefs(); renderMenu(); });
   $('#nativeBtn').addEventListener('click', function () {
     prefs.native = !prefs.native; savePrefs(); renderMenu();
   });
@@ -2058,6 +2102,139 @@ input{-webkit-user-select:text;user-select:text}
     if (store.get('lingo.stats', null) || store.get('lingo.daily', null)) { prefs.tourDone = true; savePrefs(); }
     else if (gameEl.hidden) openTour();
   }
+
+  /* ---------- Voice input (prototype): say the word, then spell it ---------- */
+  /* Engine: native Android recognizer through Capacitor, or the browser's Web Speech API on desktop Chrome.
+     Swap Voice.listen() for Vosk or a letter classifier later; nothing below depends on the engine. */
+  var Voice = (function () {
+    var cap = window.Capacitor, Plug = null;
+    try { if (cap && cap.isNativePlatform && cap.isNativePlatform() && cap.registerPlugin) Plug = cap.registerPlugin('SpeechRecognition'); } catch (e) {}
+    var WSR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    function clean(a) { return (a || []).map(function (s) { return String(s).toLowerCase(); }); }
+    function listen() {                      // resolves to an n-best list of transcripts
+      if (Plug) {
+        return Plug.requestPermissions().then(function () {
+          return Plug.start({ language: 'en-US', maxResults: 5, partialResults: false, popup: false });
+        }).then(function (r) { return clean(r && r.matches); });
+      }
+      return new Promise(function (res, rej) {
+        var r = new WSR(); r.lang = 'en-US'; r.maxAlternatives = 5; r.interimResults = false;
+        r.onresult = function (e) { var a = [], i; for (i = 0; i < e.results[0].length; i++) a.push(e.results[0][i].transcript); res(clean(a)); };
+        r.onerror = function (e) { rej(e.error); };
+        r.onend = function () { res([]); };  // no-op if already settled
+        r.start();
+      });
+    }
+    return { ok: !!(Plug || WSR), listen: listen };
+  })();
+
+  /* parse-start */
+  var LN = {};
+  'a:a ay eh|b:b bee be|c:c see sea cee|d:d dee|e:e ee|f:f eff ef|g:g gee ji|h:h aitch age|i:i eye aye|j:j jay|k:k kay okay|l:l el ell|m:m em|n:n en|o:o oh owe|p:p pee pea|q:q queue cue|r:r are ar|s:s ess|t:t tea tee|u:u you|v:v vee|w:w dub|x:x ex|y:y why wye|z:z zee zed'
+    .split('|').forEach(function (g) { var p = g.split(':'); p[1].split(' ').forEach(function (w) { LN[w] = p[0]; }); });
+  /* "are eye gee aitch tea" or "r-i-g-h-t" or "double l" -> ['r','i','g','h','t'] */
+  function parse(s) {
+    var tk = s.toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean), out = [], i, w;
+    for (i = 0; i < tk.length; i++) {
+      w = tk[i];
+      if (w === 'double' && LN[tk[i + 1]]) {
+        if (LN[tk[i + 1]] === 'u') out.push('w'); else out.push(LN[tk[i + 1]], LN[tk[i + 1]]);
+        i++;
+      }
+      else if (LN[w]) out.push(LN[w]);
+      else out.push.apply(out, w.split(''));   // a run like "bcd": read it letter by letter
+    }
+    return out;
+  }
+  /* parse-end */
+  var CONF = ['bcdegptvz', 'mn', 'fsx', 'ajk', 'iy'];   // letters that sound alike
+  function alike(a, b) { return a === b || CONF.some(function (g) { return g.indexOf(a) >= 0 && g.indexOf(b) >= 0; }); }
+
+  /* Turn what was heard into one word. Spelling is trusted first. The spoken word only breaks ties:
+     it may replace a misheard letter by a similar-sounding one, never invent a different spelling. */
+  function resolveVoice(words, spells) {
+    var L = locked(), n = G.n, free = freeCount(), valid = validSet(G.lang, n), forced = !prefs.suggest;
+    function fit(a) {                        // all n letters exactly as spoken, or just the open positions
+      var k = 0;
+      if (a.length === n) return a.join('');
+      if (a.length === free) return L.map(function (c) { return c || a[k++]; }).join('');
+      return null;
+    }
+    /* what the row will really hold: without Suggest mode, green letters are forced in place (feedText does this) */
+    function eff(w) { return forced ? w.split('').map(function (c, i) { return L[i] || c; }).join('') : w; }
+    var heard = spells.map(function (s) { return fit(parse(s)); }).filter(Boolean);
+    if (!heard.length) return null;
+    var h = heard[0];
+    if (valid.has(eff(h))) return { w: h, heard: h, eff: eff(h) };
+    var spoken = words.map(function (s) { return s.replace(/[^a-z]/g, ''); }).filter(function (s) {
+      return s.length === n && valid.has(s) && (!forced || L.every(function (c, i) { return !c || s[i] === c; }));
+    });
+    var snap = spoken.filter(function (s) { return h.split('').every(function (c, i) { return alike(c, s[i]); }); })[0];
+    if (snap) return { w: snap, heard: h, eff: eff(snap) };
+    var alt = heard.filter(function (w) { return valid.has(eff(w)); })[0] || h;
+    return { w: alt, heard: h, eff: eff(alt) };   // a real misspelling stays as spoken; the game rejects it as usual
+  }
+
+  var micBtn = $('#micBtn'), tvMic = $('#tvMic'), micBusy = false, tvFallback = false, voiceMisses = 0;
+  function updateMic() {
+    if (!micBtn) return;
+    var can = Voice.ok && G && G.lang === 'en', tv = tvKb();
+    micBtn.hidden = !can || tv; tvMic.hidden = !tv;
+  }
+  function micOn(b) { micBtn.classList.toggle('on', b); tvMic.classList.toggle('on', b); }
+  /* One utterance: "right, are eye gee aitch tea" -> the word plus its letters. Letters alone also work.
+     A split only counts if the letters fit the row (all n, or just the open positions). */
+  function splitVoice(ts) {
+    var words = [], spells = [], n = G.n, free = freeCount();
+    function ok(l) { return l === n || l === free; }
+    ts.forEach(function (s) {
+      var tk = s.toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter(Boolean), rest = tk.slice(1).join(' ');
+      if (tk.length > 1 && ok(parse(rest).length)) { words.push(tk[0]); spells.push(rest); }
+      else if (ok(parse(tk.join(' ')).length)) spells.push(tk.join(' '));
+    });
+    return { words: words, spells: spells };
+  }
+  function listenGuess() {
+    if (micBusy || !canInput()) return;
+    micBusy = true; micOn(true);
+    pauseTimer();   // the clock stops while you speak and spell
+    toast('Say the word, then spell it…', 9000);
+    Voice.listen().then(function (ts) {
+      var x = splitVoice(ts), r = x.spells.length && canInput() ? resolveVoice(x.words, x.spells) : null;
+      if (!r) throw 'none';
+      feedText(r.w);
+      voiceMisses = 0;
+      /* Strict mode punishes a non-word, so a misheard guess is not sent automatically there. TV mode has no Enter key, so it always sends. */
+      var tv = tvKb(), go = (prefs.voiceEnter || tv) && (tv || !G.strict || validSet(G.lang, G.n).has(r.eff));
+      toast('Heard ' + r.heard.toUpperCase().split('').join(' ') + (r.w !== r.heard ? ' → ' + r.w.toUpperCase() : '') + (r.eff !== r.w ? ' · green letters stay: ' + r.eff.toUpperCase() : '') + ((prefs.voiceEnter || tv) && !go ? ' · not a word, not sent' : ''), 3200);
+      if (go) submit();
+    }).catch(function (e) {
+      /* "No speech" and "no match" are ordinary misses; anything else (permission, service, network) is a real failure */
+      var soft = e === 'none' || /no.?speech|no.?match|abort|understand|timeout/i.test(String((e && e.message) || e));
+      voiceMisses = soft ? voiceMisses + 1 : 3;
+      if (tvKb() && voiceMisses >= 3) { voiceFailed(soft); return; }
+      toast(soft ? "Didn't catch that. Spell it right after the word" : 'Microphone unavailable', 2600);
+    }).then(function () {
+      micBusy = false; micOn(false);
+      /* resume unless a guess was just sent (the next row restarts it) or the game is paused or over */
+      if (G && !G.over && !lock && !paused && $('#dlgVoiceFail').hidden) startTimer();
+    });
+  }
+  /* TV mode has no keyboard, so if voice really fails (3 misses in a row, or a hard error) tell the player, then bring it back */
+  function voiceFailed(soft) {
+    voiceMisses = 0;
+    $('#vfMsg').textContent = soft ? "I couldn't make out your voice a few times in a row." : "The microphone or speech recognition isn't available.";
+    pauseTimer();
+    openDlg('dlgVoiceFail');
+  }
+  $('#vfOk').addEventListener('click', function () {
+    tvFallback = true; applyNative();
+    if (G && !G.over && !lock && !paused) startTimer();
+  });
+  micBtn.addEventListener('click', listenGuess);
+  tvMic.addEventListener('click', listenGuess);
+
+
   setupInstall();
 })();
 </script>
