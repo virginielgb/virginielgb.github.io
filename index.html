@@ -196,6 +196,30 @@ body{margin:0}
   --t: 40px;
   will-change: transform;
 }
+/* High contrast: pure black/white, strong borders, bright tiles */
+:root[data-hc='1'] {
+  --bg: #000; --surface: #121212; --tile: #000; --line: #fff; --ink: #fff; --dim: #d6d6d6;
+  --ok: #00d26a; --ok-ink: #000; --near: #ffd60a; --near-ink: #000; --miss: #3a3a3a; --miss-ink: #fff;
+  --key: #2e2e2e; --accent: #ffd60a; --accent-ink: #000; --alert: #ff8a5c; --scrim: rgba(0, 0, 0, 0.85);
+  color-scheme: dark;
+}
+:root[data-hc='1'][data-skin='paper'] {
+  --bg: #fff; --surface: #fff; --tile: #fff; --line: #000; --ink: #000; --dim: #2b2b2b;
+  --ok: #0b6b2e; --ok-ink: #fff; --near: #ffd60a; --near-ink: #000; --miss: #4a4a4a; --miss-ink: #fff;
+  --key: #dcdcdc; --accent: #000; --accent-ink: #fff; --alert: #a8420d; --scrim: rgba(0, 0, 0, 0.6);
+  color-scheme: light;
+}
+:root[data-hc='1'] body { text-shadow: none; }
+:root[data-hc='1'] body::after { display: none; }
+/* Manual reduced motion (the system setting is handled at the end of the stylesheet) */
+:root[data-motion='reduce'] * {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+.og { display: flex; flex-direction: column; gap: 8px; }
+.og .nb { text-align: left; }
 /* Colour-blind palette: orange and blue replace green and yellow */
 :root[data-cb='1'] {
   --ok: #f28e2b;
@@ -259,6 +283,21 @@ input[type='range'] {
   width: 140px;
   accent-color: var(--accent);
 }
+.hist{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.hist .h{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.hist .top{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.hist .hw{font:400 16px/1.2 var(--font-display);text-transform:uppercase;letter-spacing:.04em}
+.hist .hs{font-size:12px;color:var(--dim);margin-top:2px}
+.hist .tag{font-weight:700;font-size:12px;border-radius:99px;padding:3px 9px;background:var(--ok);color:var(--ok-ink);white-space:nowrap}
+.hist .tag.lost{background:var(--miss);color:var(--miss-ink)}
+.hist .gr{display:none;margin-top:8px}
+.hist .h.open .gr{display:block}
+.hist .gl{display:flex;gap:3px;margin-bottom:3px}
+.hist .gl i{flex:0 0 22px;height:22px;border-radius:5px;display:flex;align-items:center;justify-content:center;font:700 12px/1 var(--font-body);font-style:normal;text-transform:uppercase;background:var(--miss);color:var(--miss-ink)}
+.hist .gl i.c{background:var(--ok);color:var(--ok-ink)}
+.hist .gl i.p{background:var(--near);color:var(--near-ink)}
+.hist a{display:inline-block;margin-top:6px;color:var(--ink);font-size:13px}
+.hist-empty{color:var(--dim);font-size:14px;margin:8px 0 0}
 .act-h {
   margin: 8px 0 0 !important;
   font: 400 18px/1.2 var(--font-display) !important;
@@ -1309,6 +1348,11 @@ input {
     <p class="tag" data-i18n="tag"></p>
 
     <div class="group">
+      <h2 data-i18n="h_pre"></h2>
+      <div class="opts" id="segPre"></div>
+    </div>
+
+    <div class="group">
       <h2 data-i18n="h_len"></h2>
       <div class="opts" id="segLen"></div>
     </div>
@@ -1342,6 +1386,12 @@ input {
       <button type="button" class="go" id="playBtn"></button>
       <button type="button" class="nb" id="dailyBtn"></button>
       <button type="button" class="nb" id="chalBtn" hidden></button>
+      <button type="button" class="nb" id="toughBtn" hidden></button>
+    </div>
+
+    <div class="group" id="ongoing" hidden>
+      <h2 data-i18n="og_title"></h2>
+      <div class="og" id="ogList"></div>
     </div>
 
     <div class="menu-foot">
@@ -1356,7 +1406,7 @@ input {
     <div class="top">
       <button type="button" class="btn small" id="menuBtn" data-i18n="menu"></button>
       <div class="info" id="info"></div>
-      <div class="spacer"><button type="button" class="btn small ico" id="micBtn" hidden data-i18n-aria="mic_aria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="button" class="btn small ico gear" id="gameSettingsBtn" data-i18n-aria="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h8.8M17.2 7H20M4 12h2.8M11.2 12H20M4 17h10.8M19.2 17H20"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="12" r="2.2"/><circle cx="17" cy="17" r="2.2"/></svg></button></div>
+      <div class="spacer"><button type="button" class="btn small" id="hintBtn" hidden>💡</button><button type="button" class="btn small ico" id="micBtn" hidden data-i18n-aria="mic_aria"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button type="button" class="btn small ico gear" id="gameSettingsBtn" data-i18n-aria="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h8.8M17.2 7H20M4 12h2.8M11.2 12H20M4 17h10.8M19.2 17H20"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="12" r="2.2"/><circle cx="17" cy="17" r="2.2"/></svg></button></div>
     </div>
     <div class="timer off" id="timer">
       <div class="bar"><div class="fill" id="fill"></div></div>
@@ -1465,6 +1515,10 @@ input {
 <div class="overlay" id="dlgStats" hidden>
   <div class="panel" role="dialog" aria-modal="true" data-i18n-aria="stats_title">
     <h2 data-i18n="stats_title"></h2>
+    <div class="seg two" id="stScope">
+      <button type="button" data-all="0" aria-pressed="true" data-i18n="st_this"></button>
+      <button type="button" data-all="1" aria-pressed="false" data-i18n="st_all"></button>
+    </div>
     <div class="seg" id="stLen">
       <button type="button" data-n="4" aria-pressed="false">4</button>
       <button type="button" data-n="5" aria-pressed="false">5</button>
@@ -1494,6 +1548,15 @@ input {
     </div>
     <div class="bars" id="actBars" role="img" data-i18n-aria="act_title"></div>
     <div class="barlbl"><span id="actFrom"></span><span id="actTo"></span></div>
+    <h3 class="act-h" data-i18n="hist_title"></h3>
+    <div class="seg" id="hFilter">
+      <button type="button" data-hf="" aria-pressed="true" data-i18n="hf_all"></button>
+      <button type="button" data-hf="won" aria-pressed="false" data-i18n="hf_won"></button>
+      <button type="button" data-hf="lost" aria-pressed="false" data-i18n="hf_lost"></button>
+    </div>
+    <div class="nums" id="hSum"></div>
+    <p class="hist-empty" id="hTricky" hidden></p>
+    <div class="hist" id="histList"></div>
     <div class="btns"><button type="button" class="btn primary" data-close="dlgStats" data-i18n="close"></button></div>
   </div>
 </div>
@@ -1504,6 +1567,7 @@ input {
     <p class="dim" id="endSub"></p>
     <div class="answer" id="endWord"></div>
     <div class="badge" id="endBadge" hidden></div>
+    <p class="dim" id="endNote" hidden></p>
     <div class="nums">
       <div><b id="eStreak">0</b><span data-i18n="streak"></span></div>
       <div><b id="eBest">0</b><span data-i18n="best"></span></div>
@@ -1516,6 +1580,17 @@ input {
       <button type="button" class="btn" id="shareBtn" data-i18n="share"></button>
       <a class="btn" id="defBtn" target="_blank" rel="noopener" data-i18n="define"></a>
       <button type="button" class="btn" id="endMenuBtn" data-i18n="menu"></button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="dlgHint" hidden>
+  <div class="panel" role="dialog" aria-modal="true" data-i18n-aria="hint_title">
+    <h2 data-i18n="hint_title"></h2>
+    <p class="dim" data-i18n="hint_msg"></p>
+    <div class="btns">
+      <button type="button" class="btn primary" id="hintYes" data-i18n="hint_yes"></button>
+      <button type="button" class="btn" data-close="dlgHint" data-i18n="keep"></button>
     </div>
   </div>
 </div>
@@ -1595,6 +1670,14 @@ input {
     <div class="setrow">
       <div class="lbl"><span data-i18n="set_cb"></span><small data-i18n="set_cb_note"></small></div>
       <button type="button" class="btn small tgl" id="cbBtn" aria-pressed="false"></button>
+    </div>
+    <div class="setrow">
+      <div class="lbl"><span data-i18n="set_hc"></span><small data-i18n="set_hc_note"></small></div>
+      <button type="button" class="btn small tgl" id="hcBtn" aria-pressed="false"></button>
+    </div>
+    <div class="setrow">
+      <div class="lbl"><span data-i18n="set_rm"></span><small data-i18n="set_rm_note"></small></div>
+      <button type="button" class="btn small tgl" id="rmBtn" aria-pressed="false"></button>
     </div>
     <div class="setrow">
       <div class="lbl"><span data-i18n="set_keyboard"></span><small data-i18n="set_keyboard_note"></small></div>
@@ -1786,6 +1869,10 @@ input {
     root.setAttribute("data-skin", effSkin());
     if (prefs.cb) root.setAttribute("data-cb", "1");
     else root.removeAttribute("data-cb");
+    if (prefs.hc) root.setAttribute("data-hc", "1");
+    else root.removeAttribute("data-hc");
+    if (prefs.rm) root.setAttribute("data-motion", "reduce");
+    else root.removeAttribute("data-motion");
     let m = document.querySelector('meta[name="theme-color"]');
     if (!m) {
       m = document.createElement("meta");
@@ -2254,7 +2341,21 @@ input {
       solved: "Solved in {a} of {b}.",
       word_was: "The word was",
       nw_sub: "That word is not in the list, and Hard ends the game. The word was",
-      again: "Play again",
+      again: "Next word",
+      hist_title: "Past words",
+      hist_empty: "Finished words will show up here.",
+      hist_solved: "Solved in {a}/{b}",
+      hist_missed: "Missed",
+      hist_gave: "Abandoned",
+      h_pre: "Quick start", pre_classic: "Classic", pre_speed: "Speed", pre_hard: "Hard",
+      tough_btn: "Replay a tough word", tough_resume: "Resume replay",
+      hint_title: "Use a hint?", hint_msg: "One letter will be revealed. This game won't count towards your stats or streak.", hint_yes: "Use hint", hint_toast: "Hint: letter {p} is {l}",
+      note_hint: "💡 Hint used: not counted in your stats or streak.", note_replay: "🔁 Replay: not counted in your stats or streak.",
+      st_this: "This mode", st_all: "All modes", hf_all: "All", hf_won: "Solved", hf_lost: "Missed",
+      hs_words: "Words", hs_won: "Solved", hs_lost: "Missed", hs_avg: "Avg guesses", hs_tricky: "Tricky letters:",
+      og_title: "Ongoing games", set_hc: "High contrast", set_hc_note: "Black and white with bolder colours and borders",
+      set_rm: "Reduce motion", set_rm_note: "Turns off flips, bounces and confetti",
+      fz_used: "❄️ Streak freeze used: your daily streak is safe", fz_earned: "❄️ You earned a streak freeze! You can hold up to 2",
       review: "Review my guesses",
       result: "Result",
       paused: "Paused",
@@ -2434,7 +2535,21 @@ input {
       solved: "Trouvé à l'essai {a} sur {b}.",
       word_was: "Le mot était",
       nw_sub: "Ce mot n'est pas dans la liste, et le mode Difficile met fin à la partie. Le mot était",
-      again: "Rejouer",
+      again: "Mot suivant",
+      hist_title: "Mots passés",
+      hist_empty: "Les mots terminés apparaîtront ici.",
+      hist_solved: "Trouvé en {a}/{b}",
+      hist_missed: "Raté",
+      hist_gave: "Abandonné",
+      h_pre: "Départ rapide", pre_classic: "Classique", pre_speed: "Rapide", pre_hard: "Difficile",
+      tough_btn: "Rejouer un mot difficile", tough_resume: "Reprendre la revanche",
+      hint_title: "Utiliser un indice ?", hint_msg: "Une lettre sera révélée. Cette partie ne comptera pas dans vos statistiques ni votre série.", hint_yes: "Utiliser", hint_toast: "Indice : la lettre {p} est {l}",
+      note_hint: "💡 Indice utilisé : non compté dans vos stats ni votre série.", note_replay: "🔁 Revanche : non comptée dans vos stats ni votre série.",
+      st_this: "Ce mode", st_all: "Tous les modes", hf_all: "Tous", hf_won: "Trouvés", hf_lost: "Ratés",
+      hs_words: "Mots", hs_won: "Trouvés", hs_lost: "Ratés", hs_avg: "Moy. essais", hs_tricky: "Lettres piégeuses :",
+      og_title: "Parties en cours", set_hc: "Contraste élevé", set_hc_note: "Noir et blanc, couleurs et bordures plus marquées",
+      set_rm: "Réduire les animations", set_rm_note: "Désactive les retournements, rebonds et confettis",
+      fz_used: "❄️ Gel de série utilisé : votre série quotidienne est sauvée", fz_earned: "❄️ Vous gagnez un gel de série ! Maximum 2",
       review: "Revoir mes essais",
       result: "Résultat",
       paused: "Pause",
@@ -3214,6 +3329,7 @@ input {
     });
   }
   function paintKeys() {
+    paintHint();
     const best = {};
     const rank = { a: 1, p: 2, c: 3 };
     game.rows.forEach(function(row) {
@@ -3259,17 +3375,17 @@ input {
     const list = answerList(lang, n);
     const rk = lang === "fr" ? "lingo.recent.fr" : "lingo.recent";
     let recent = store.get(rk, []);
-    let tok;
-    let w;
-    let tries = 0;
-    do {
-      tok = list[Math.floor(Math.random() * list.length)];
-      w = tok.split(":")[0];
-      tries++;
-    } while (recent.indexOf(w) !== -1 && tries < 30);
-    dlog("word:picked (answer hidden)", { lang, n, rerollsToAvoidRecent: tries - 1, poolSize: list.length });
+    const seen = {};
+    recent.forEach(function(x) { seen[x] = 1; });
+    let pool = list.filter(function(k) { return !seen[k.split(":")[0]]; });
+    if (!pool.length) {
+      recent = recent.filter(function(x) { return x.length !== n; });
+      pool = list;
+    }
+    const tok = pool[Math.floor(Math.random() * pool.length)];
+    const w = tok.split(":")[0];
+    dlog("word:picked (answer hidden)", { lang, n, unseen: pool.length, listSize: list.length });
     recent.push(w);
-    if (recent.length > 60) recent = recent.slice(-60);
     store.set(rk, recent);
     const parts = tok.split(":");
     return { w: parts[0], show: parts[1] || parts[0] };
@@ -3320,7 +3436,7 @@ input {
     });
     setGame({
       daily: daily || null,
-      gk: daily ? dailyKey(lang, n, daily) : fixed ? "C|" + fixed.code : savedGameKey(lang, n, secs, strict, blind),
+      gk: daily ? dailyKey(lang, n, daily) : fixed ? (fixed.replay ? "R|" : "C|") + fixed.code : savedGameKey(lang, n, secs, strict, blind),
       n,
       lang,
       secs,
@@ -3336,6 +3452,9 @@ input {
       cells: [],
       cur: blind ? 0 : 1,
       remaining: secs * 1e3,
+      replay: !!(fixed && fixed.replay),
+      hints: [],
+      hinted: false,
       over: false
     });
     setLock(false);
@@ -3345,6 +3464,7 @@ input {
     showGame();
     paintAll();
     startRow();
+    save();
   }
   function resumeGame(key) {
     key = typeof key === "string" ? key : currentSavedGameKey();
@@ -3371,6 +3491,9 @@ input {
       cells: s.cells || [],
       cur: s.cur !== void 0 ? s.cur : s.blind ? 0 : 1,
       remaining: s.remaining || secs * 1e3,
+      replay: !!s.replay,
+      hints: s.hints || [],
+      hinted: !!s.hinted,
       over: false
     });
     setLock(false);
@@ -3400,6 +3523,7 @@ input {
     pauseTimer();
     putGame(game.gk, null);
     let s;
+    const counts = !game.replay && !game.hinted;
     setLastShare({
       daily: game.daily || null,
       lang: game.lang,
@@ -3414,16 +3538,20 @@ input {
     if (game.daily) {
       recordDaily(game.lang, game.n, game.daily, lastShare);
       s = dailyStats(game.lang, game.n);
-    } else s = record(game.lang, game.n, game.vk, won, game.rows.length);
-    const lg = store.get("lingo.log", []);
-    lg.push([Date.now(), won ? 1 : 0, game.rows.length]);
-    store.set("lingo.log", lg.slice(-3e3));
-    const perfect = won && game.rows.length === 1;
+    } else if (counts) s = record(game.lang, game.n, game.vk, won, game.rows.length);
+    else s = getStats(game.lang, game.n, game.vk);
+    if (!game.replay) addHist(game, won, false);
+    if (counts) {
+      const lg = store.get("lingo.log", []);
+      lg.push([Date.now(), won ? 1 : 0, game.rows.length]);
+      store.set("lingo.log", lg.slice(-3e3));
+    }
+    const perfect = counts && won && game.rows.length === 1;
     let unlocked = false;
     if (perfect) store.set("lingo.psy", (store.get("lingo.psy", 0) || 0) + 1);
-    const run = won ? (store.get("lingo.run", 0) || 0) + 1 : 0;
-    store.set("lingo.run", run);
-    if (won && run >= 7 && !prefs.terminal) {
+    const run = !counts ? 0 : won ? (store.get("lingo.run", 0) || 0) + 1 : 0;
+    if (counts) store.set("lingo.run", run);
+    if (counts && won && run >= 7 && !prefs.terminal) {
       prefs.terminal = true;
       savePrefs();
       unlocked = true;
@@ -3455,6 +3583,8 @@ input {
         $("#eWin").textContent = s.p ? Math.round(100 * s.w / s.p) : 0;
         $("#ePlayed").textContent = s.p;
         $("#endBadge").hidden = !perfect;
+        $("#endNote").hidden = counts;
+        $("#endNote").textContent = t(game.replay ? "note_replay" : "note_hint");
         if (perfect) $("#endBadge").textContent = t("psychic");
         if (won) confetti(perfect ? 90 : 36);
         const sb = $("#eStreak");
@@ -3585,6 +3715,8 @@ input {
     renderRemind();
     tgl("#kbhBtn", prefs.kbHints);
     tgl("#cbBtn", prefs.cb);
+    tgl("#hcBtn", prefs.hc);
+    tgl("#rmBtn", prefs.rm);
     tgl("#sugBtn", prefs.suggest);
     tgl("#voiceEnBtn", prefs.voiceEnter);
     $("#tvBtn").setAttribute("aria-pressed", String(!!prefs.tv));
@@ -3596,15 +3728,19 @@ input {
     const dn = dailyHist(prefs.lang, dN)[today];
     const dsv = loadGames()[dailyKey(prefs.lang, dN, today)];
     const dst = dailyStats(prefs.lang, dN);
-    $("#dailyBtn").textContent = "☀️ " + t(dn ? "daily_done" : dsv ? "daily_resume" : "daily") + (dst.s ? " · " + t("streak") + " " + dst.s : "");
+    $("#dailyBtn").textContent = "☀️ " + t(dn ? "daily_done" : dsv ? "daily_resume" : "daily") + (dst.s ? " · " + t("streak") + " " + dst.s : "") + (dst.fz ? " · ❄️" + dst.fz : "");
     const chal = Object.keys(loadGames()).filter(function(k) {
-      return k.indexOf("C|") === 0;
+      return /^[CR]\|/.test(k);
     })[0];
     $("#chalBtn").hidden = !chal;
-    $("#chalBtn").textContent = "🎯 " + t("chal_resume");
+    $("#chalBtn").textContent = chal && chal.charAt(0) === "R" ? "🔁 " + t("tough_resume") : "🎯 " + t("chal_resume");
     $("#chalBtn").setAttribute("data-key", chal || "");
+    $("#toughBtn").hidden = !toughPool().length || !!(chal && chal.charAt(0) === "R");
+    $("#toughBtn").textContent = "🔁 " + t("tough_btn");
     const sv = loadGames()[currentSavedGameKey()];
     $("#ticket").hidden = !sv;
+    paintPresets();
+    paintOngoing();
     $("#playBtn").hidden = !!sv;
     $("#playBtn").innerHTML = iconSvg("play") + "<span>" + t("play") + "</span>";
     if (sv) {
@@ -3682,13 +3818,44 @@ input {
         newGame(n0, curSecs(), curStrict(), null, null, null, prefs.blind);
       }
     });
+    $("#segPre").addEventListener("click", function(e) {
+      const b = e.target.closest("button");
+      if (!b) return;
+      Object.assign(prefs, PRESETS[+b.getAttribute("data-i")].p);
+      savePrefs();
+      renderMenu();
+    });
+    $("#toughBtn").addEventListener("click", function() {
+      const pool = toughPool();
+      if (!pool.length) return;
+      const e = pool[Math.floor(Math.random() * pool.length)];
+      Object.keys(loadGames()).forEach(function(k) { if (/^R\|/.test(k)) putGame(k, null); });
+      newGame(e.n, curSecs(), curStrict(), prefs.lang, null, { w: histAns(e), show: e.w, code: "R" + Date.now(), replay: true, blind: prefs.blind });
+    });
+    $("#ogList").addEventListener("click", function(e) {
+      const b = e.target.closest("button");
+      if (b) resumeGame(b.getAttribute("data-key"));
+    });
+    $("#hintBtn").addEventListener("click", function() {
+      if (!hintOk()) return;
+      if (!game.hinted) openDlg("dlgHint");
+      else giveHint();
+    });
+    $("#hintYes").addEventListener("click", function() {
+      closeDlg("dlgHint");
+      giveHint();
+    });
     $("#newBtn").addEventListener("click", function() {
       openDlg("dlgConfirm");
     });
     $("#confirmYes").addEventListener("click", function() {
       const k = currentSavedGameKey();
       let n0 = effectiveLength();
-      if (loadGames()[k]) record(prefs.lang, n0, variantKey(curSecs(), curStrict(), prefs.blind), false, 0);
+      const old = loadGames()[k];
+      if (old && old.rows && old.rows.length) {
+        record(prefs.lang, n0, variantKey(curSecs(), curStrict(), prefs.blind), false, 0);
+        addHist(old, false, true);
+      }
       putGame(k, null);
       closeDlg("dlgConfirm");
       if (!prefs.n) {
@@ -3833,12 +4000,37 @@ input {
   function rowStr(r) {
     return r.missed ? new Array(game.n + 1).join("x") : r.r;
   }
+  function fzGet() {
+    const f = store.get("lingo.fz", null) || {};
+    return { have: f.have || 0, used: f.used || {} };
+  }
+  function fzAfterWin(lang, n, date) {
+    const k = lang + "|" + n;
+    const h = dailyHist(lang, n);
+    const f = fzGet();
+    const prev = Object.keys(h).filter(function(d) { return h[d].w && d < date; }).sort().pop();
+    const msgs = [];
+    if (prev && shiftDate(prev, 2) === date && !h[shiftDate(prev, 1)] && f.have > 0) {
+      f.have--;
+      (f.used[k] = f.used[k] || []).push(shiftDate(prev, 1));
+      msgs.push("fz_used");
+    }
+    store.set("lingo.fz", f);
+    const st = dailyStats(lang, n);
+    if (st.s > 0 && st.s % 7 === 0 && f.have < 2) {
+      f.have++;
+      store.set("lingo.fz", f);
+      msgs.push("fz_earned");
+    }
+    msgs.forEach(function(m, i) { setTimeout(function() { toast(t(m), 4e3); }, 1500 + i * 4200); });
+  }
   function recordDaily(lang, n, date, o) {
     const all = store.get("lingo.daily", {});
     const k = lang + "|" + n;
     all[k] = all[k] || {};
     all[k][date] = { w: o.won, g: o.rows, secs: o.secs, strict: o.strict };
     store.set("lingo.daily", all);
+    if (o.won) fzAfterWin(lang, n, date);
     syncRemind();
   }
   function dailyStats(lang, n) {
@@ -3847,11 +4039,14 @@ input {
     let w = 0;
     let best = 0;
     let run = 0;
+    const fz = fzGet();
+    const bridged = {};
+    (fz.used[lang + "|" + n] || []).forEach(function(x) { bridged[x] = 1; });
     let lastWon = null;
     days.forEach(function(d) {
       if (h[d].w) {
         w++;
-        run = lastWon && shiftDate(lastWon, 1) === d ? run + 1 : 1;
+        run = lastWon && (shiftDate(lastWon, 1) === d || (bridged[shiftDate(lastWon, 1)] && shiftDate(lastWon, 2) === d)) ? run + 1 : 1;
         lastWon = d;
         best = Math.max(best, run);
       } else {
@@ -3860,7 +4055,9 @@ input {
       }
     });
     const today = todayStr();
-    return { p: days.length, w, m: best, s: lastWon === today || lastWon === shiftDate(today, -1) ? run : 0 };
+    const y = shiftDate(today, -1);
+    const alive = lastWon === today || lastWon === y || lastWon === shiftDate(today, -2) && !h[y] && fz.have > 0;
+    return { p: days.length, w, m: best, s: alive ? run : 0, fz: fz.have };
   }
   (function pruneDaily() {
     const m = loadGames();
@@ -3963,6 +4160,191 @@ input {
     }
     store.del("lingo.game");
   })();
+  function addHist(g, won, abandoned) {
+    if (!g || !g.rows || !g.rows.length) return;
+    const h = store.get("lingo.hist", []);
+    h.push({
+      t: Date.now(), w: g.show || g.answer, a: g.answer, h: g.hinted ? 1 : 0, l: g.lang, n: g.n, won: !!won, ab: abandoned ? 1 : 0, d: g.daily ? 1 : 0,
+      g: g.rows.map(function(r) { return r.missed ? [null, null] : [r.l.join(""), r.r]; })
+    });
+    store.set("lingo.hist", h.slice(-200));
+  }
+  function histAns(e) {
+    return e.a || e.w.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  }
+  function histSummary(all) {
+    Array.prototype.forEach.call(document.querySelectorAll("#hFilter button"), function(b) {
+      b.setAttribute("aria-pressed", String(b.getAttribute("data-hf") === (statsFilter.hf || "")));
+    });
+    const won = all.filter(function(e) { return e.won; });
+    const tot = won.reduce(function(a, e) { return a + e.g.length; }, 0);
+    const box = $("#hSum");
+    box.innerHTML = "";
+    [[all.length, "hs_words"], [won.length, "hs_won"], [all.length - won.length, "hs_lost"], [won.length ? (tot / won.length).toFixed(1) : "-", "hs_avg"]].forEach(function(c) {
+      const d = document.createElement("div");
+      const b = document.createElement("b");
+      const sp = document.createElement("span");
+      b.textContent = c[0];
+      sp.textContent = t(c[1]);
+      d.appendChild(b);
+      d.appendChild(sp);
+      box.appendChild(d);
+    });
+    const cnt = {};
+    all.forEach(function(e) {
+      if (e.won) return;
+      const a = histAns(e);
+      for (let i = 0; i < a.length; i++) {
+        if (!e.g.some(function(r) { return r[1] && r[1].charAt(i) === "c"; })) cnt[a[i]] = (cnt[a[i]] || 0) + 1;
+      }
+    });
+    const top = Object.keys(cnt).sort(function(x, y) { return cnt[y] - cnt[x]; }).slice(0, 5);
+    const tr = $("#hTricky");
+    tr.hidden = !top.length;
+    tr.textContent = t("hs_tricky") + " " + top.map(function(k) { return k.toUpperCase() + " ×" + cnt[k]; }).join(" · ");
+  }
+  function allStats() {
+    const s = emptyStats();
+    let cur = 0;
+    store.get("lingo.log", []).forEach(function(e) {
+      s.p++;
+      if (e[1]) {
+        s.w++;
+        cur++;
+        if (cur > s.m) s.m = cur;
+        if (e[2] >= 1 && e[2] <= 6) s.d[e[2] - 1]++;
+      } else cur = 0;
+    });
+    s.s = cur;
+    return s;
+  }
+  function toughPool() {
+    return store.get("lingo.hist", []).filter(function(e) { return e.l === prefs.lang && (!e.won || e.g.length >= 4); });
+  }
+  var PRESETS = [
+    { k: "pre_classic", p: { n: 5, mode: "untimed", strictOn: false, blind: false } },
+    { k: "pre_speed", p: { n: 5, mode: "timed", secs: 25, strictOn: false, blind: false } },
+    { k: "pre_hard", p: { n: 5, mode: "untimed", strictOn: true, strict: "hard", blind: true } }
+  ];
+  function presetOn(p) {
+    return prefs.n === p.n && prefs.mode === p.mode && (p.mode !== "timed" || prefs.secs === p.secs) && !!prefs.strictOn === p.strictOn && (!p.strictOn || prefs.strict === p.strict) && !!prefs.blind === p.blind;
+  }
+  function paintPresets() {
+    const box = $("#segPre");
+    if (!box.children.length) PRESETS.forEach(function(pr, i) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "oc";
+      b.setAttribute("data-i", i);
+      b.appendChild(document.createElement("b"));
+      box.appendChild(b);
+    });
+    Array.prototype.forEach.call(box.children, function(b, i) {
+      b.firstChild.textContent = t(PRESETS[i].k);
+      b.setAttribute("aria-pressed", String(presetOn(PRESETS[i].p)));
+    });
+  }
+  function paintOngoing() {
+    const all = loadGames();
+    const cur = currentSavedGameKey();
+    const keys = Object.keys(all).filter(function(k) { return k !== cur && !all[k].daily && !/^[CR]\|/.test(k); });
+    $("#ongoing").hidden = !keys.length;
+    const box = $("#ogList");
+    box.innerHTML = "";
+    keys.forEach(function(k) {
+      const g = all[k];
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "nb";
+      b.setAttribute("data-key", k);
+      b.textContent = (g.lang === "fr" ? "🇫🇷 " : "🇬🇧 ") + t("tk_sub", { a: Math.min(g.rows.length + 1, CONFIG.ROWS), b: CONFIG.ROWS, n: g.n }) + " · " + labelFor(g.secs || 0, g.strict || null, g.blind);
+      box.appendChild(b);
+    });
+  }
+  function hintOk() {
+    return !!game && !game.over && !game.timed && !game.daily && !/^C\|/.test(game.gk) && (game.hints || []).length < 2 && freeCount() >= 3;
+  }
+  function paintHint() {
+    const b = $("#hintBtn");
+    b.hidden = !hintOk();
+    b.textContent = "💡" + (game && game.hinted ? " " + (game.hints || []).length + "/2" : "");
+  }
+  function giveHint() {
+    if (!hintOk()) return;
+    const free = [];
+    locked().forEach(function(c, i) { if (!c) free.push(i); });
+    const i = free[Math.floor(Math.random() * free.length)];
+    game.hints = (game.hints || []).concat(i);
+    game.hinted = true;
+    resetEntry();
+    paintRow(game.rows.length);
+    paintHint();
+    save();
+    toast(t("hint_toast", { p: i + 1, l: game.answer[i].toUpperCase() }), 3e3);
+  }
+  function renderHistory() {
+    const box = $("#histList");
+    box.innerHTML = "";
+    const all = store.get("lingo.hist", []).filter(function(e) { return e.l === statsFilter.lang; });
+    histSummary(all);
+    const list = all.filter(function(e) { return !statsFilter.hf || (statsFilter.hf === "won") === !!e.won; }).slice(-50).reverse();
+    if (!list.length) {
+      const p = document.createElement("p");
+      p.className = "hist-empty";
+      p.textContent = t("hist_empty");
+      box.appendChild(p);
+      return;
+    }
+    list.forEach(function(e) {
+      const card = document.createElement("div");
+      card.className = "h";
+      const top = document.createElement("button");
+      top.type = "button";
+      top.className = "top";
+      top.setAttribute("aria-expanded", "false");
+      const left = document.createElement("div");
+      const hw = document.createElement("div");
+      hw.className = "hw";
+      hw.textContent = e.w;
+      const hs = document.createElement("div");
+      hs.className = "hs";
+      hs.textContent = (e.d ? "☀️ " : "") + new Date(e.t).toLocaleDateString(void 0, { month: "short", day: "numeric" }) + (e.h ? " · 💡" : "");
+      left.appendChild(hw);
+      left.appendChild(hs);
+      const tag = document.createElement("span");
+      tag.className = "tag" + (e.won ? "" : " lost");
+      tag.textContent = e.won ? t("hist_solved", { a: e.g.length, b: CONFIG.ROWS }) : t(e.ab ? "hist_gave" : "hist_missed");
+      top.appendChild(left);
+      top.appendChild(tag);
+      const gr = document.createElement("div");
+      gr.className = "gr";
+      e.g.forEach(function(row) {
+        const line = document.createElement("div");
+        line.className = "gl";
+        for (let i = 0; i < e.n; i++) {
+          const c = document.createElement("i");
+          if (row[0]) {
+            c.textContent = row[0].charAt(i);
+            if (row[1].charAt(i) === "c" || row[1].charAt(i) === "p") c.className = row[1].charAt(i);
+          }
+          line.appendChild(c);
+        }
+        gr.appendChild(line);
+      });
+      const a = document.createElement("a");
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.href = "https://" + (e.l === "fr" ? "fr" : "en") + ".wiktionary.org/wiki/" + encodeURIComponent(e.w);
+      a.textContent = t("define");
+      gr.appendChild(a);
+      top.addEventListener("click", function() {
+        top.setAttribute("aria-expanded", String(card.classList.toggle("open")));
+      });
+      card.appendChild(top);
+      card.appendChild(gr);
+      box.appendChild(card);
+    });
+  }
   function emptyStats() {
     return { p: 0, w: 0, s: 0, m: 0, d: [0, 0, 0, 0, 0, 0] };
   }
@@ -4001,6 +4383,7 @@ input {
         for (i = 0; i < game.n; i++) if (row.r[i] === "c") L[i] = game.answer[i];
       }
     });
+    (game.hints || []).forEach(function(i) { L[i] = game.answer[i]; });
     return L;
   }
   function firstTypedIndex() {
@@ -4033,7 +4416,7 @@ input {
   }
   function save() {
     if (!game || game.over) return;
-    if (!game.rows.length) {
+    if (!game.rows.length && game.daily) {
       putGame(game.gk, null);
       return;
     }
@@ -4050,6 +4433,9 @@ input {
       cells: game.cells,
       cur: game.cur,
       remaining: game.remaining,
+      replay: game.replay || false,
+      hints: game.hints || [],
+      hinted: !!game.hinted,
       daily: game.daily || null
     });
   }
@@ -4142,6 +4528,18 @@ input {
         paintRow(game.rows.length);
         save();
       }
+    });
+    $("#hcBtn").addEventListener("click", function() {
+      prefs.hc = !prefs.hc;
+      savePrefs();
+      applySkin();
+      renderMenu();
+    });
+    $("#rmBtn").addEventListener("click", function() {
+      prefs.rm = !prefs.rm;
+      savePrefs();
+      applySkin();
+      renderMenu();
     });
     $("#cbBtn").addEventListener("click", function() {
       prefs.cb = !prefs.cb;
@@ -4287,7 +4685,7 @@ input {
   }
 
   // js/backup.js
-  var DATA_KEYS = ["lingo.prefs", "lingo.stats", "lingo.games", "lingo.daily", "lingo.psy", "lingo.run", "lingo.log"];
+  var DATA_KEYS = ["lingo.prefs", "lingo.stats", "lingo.games", "lingo.daily", "lingo.psy", "lingo.run", "lingo.log", "lingo.hist", "lingo.fz"];
   function backupText() {
     const o = { linguess: 1 };
     DATA_KEYS.forEach(function(k) {
@@ -4376,7 +4774,7 @@ input {
       clearTimeout(resetTimer);
       resetTimer = 0;
       resetBtnLabel(false);
-      ["lingo.stats", "lingo.daily", "lingo.psy", "lingo.run", "lingo.log"].forEach(function(k) {
+      ["lingo.stats", "lingo.daily", "lingo.psy", "lingo.run", "lingo.log", "lingo.hist", "lingo.fz"].forEach(function(k) {
         store.del(k);
       });
       renderMenu();
@@ -4524,7 +4922,11 @@ input {
     Array.prototype.forEach.call(document.querySelectorAll("#stFirst button"), function(b) {
       b.setAttribute("aria-pressed", String(b.getAttribute("data-blind") === "1" === statsFilter.blind));
     });
-    const s = getStats(
+    Array.prototype.forEach.call(document.querySelectorAll("#stScope button"), function(b) {
+      b.setAttribute("aria-pressed", String((b.getAttribute("data-all") === "1") === !!statsFilter.all));
+    });
+    ["#stLen", "#stTime", "#stStrict", "#stFirst"].forEach(function(sel) { $(sel).hidden = !!statsFilter.all; });
+    const s = statsFilter.all ? allStats() : getStats(
       statsFilter.lang,
       statsFilter.n,
       variantKey(statsFilter.secs, statsFilter.strict, statsFilter.blind)
@@ -4536,6 +4938,7 @@ input {
     const psy = store.get("lingo.psy", 0) || 0;
     $("#stPsy").hidden = !psy;
     $("#stPsy").textContent = t("psychic_n", { n: psy });
+    renderHistory();
     const max = Math.max.apply(null, s.d.concat([1]));
     const box = $("#sDist");
     box.innerHTML = "";
@@ -4637,6 +5040,18 @@ input {
       renderStats();
       renderActivity();
       openDlg("dlgStats");
+    });
+    $("#stScope").addEventListener("click", function(e) {
+      const b = e.target.closest("button");
+      if (!b) return;
+      statsFilter.all = b.getAttribute("data-all") === "1";
+      renderStats();
+    });
+    $("#hFilter").addEventListener("click", function(e) {
+      const b = e.target.closest("button");
+      if (!b) return;
+      statsFilter.hf = b.getAttribute("data-hf");
+      renderHistory();
     });
     $("#stLen").addEventListener("click", function(e) {
       const b = e.target.closest("button");
