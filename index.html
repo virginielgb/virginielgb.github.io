@@ -1633,6 +1633,45 @@ input {
   var fillEl = $("#fill");
   var timerTextEl = $("#ttxt");
 
+  // js/debug.js
+  // Semi-hidden debug logging. In the browser console run: setDebug(true)
+  // The setting persists across reloads; setDebug(false) turns it off.
+  // debugGame() returns the live game object (answer, rows, typed, ...).
+  var DEBUG = false;
+  try {
+    DEBUG = localStorage.getItem("linguess.debug") === "1";
+  } catch (e) {
+  }
+  var dbgT0 = performance.now();
+  function dlog(tag) {
+    if (!DEBUG) return;
+    const a = Array.prototype.slice.call(arguments, 1);
+    a.unshift("[dbg +" + Math.round(performance.now() - dbgT0) + "ms] " + tag);
+    console.log.apply(console, a);
+  }
+  function whyBlocked() {
+    return {
+      noGame: !game,
+      over: !!(game && game.over),
+      lock,
+      paused,
+      gameHidden: gameEl.hidden,
+      dialogOpen: dlgOpen()
+    };
+  }
+  window.setDebug = function(on) {
+    DEBUG = on !== false;
+    try {
+      localStorage.setItem("linguess.debug", DEBUG ? "1" : "0");
+    } catch (e) {
+    }
+    console.log("[dbg] debug logging " + (DEBUG ? "ON (persists across reloads; setDebug(false) to stop)" : "OFF"));
+    return DEBUG;
+  };
+  window.debugGame = function() {
+    return game;
+  };
+
   // js/config.js
   var CONFIG = {
     ROWS: 6,
@@ -2736,27 +2775,44 @@ input {
       });
     }
     function listen() {
+      dlog("voice:listen() start", { engine: plug ? "native plugin" : "web speech" });
       if (plug) {
         return plug.requestPermissions().then(function() {
+          dlog("voice:native permissions ok, calling start()");
           return plug.start({ language: "en-US", maxResults: 5, partialResults: false, popup: false });
         }).then(function(r) {
+          dlog("voice:native RAW result", r);
           return clean(r && r.matches);
         });
       }
       return new Promise(function(res, rej) {
         const r = new WSR();
+        let got = false;
         r.lang = "en-US";
         r.maxAlternatives = 5;
         r.interimResults = false;
+        ["start", "audiostart", "soundstart", "speechstart", "speechend", "soundend", "audioend", "nomatch"].forEach(function(ev) {
+          r.addEventListener(ev, function() {
+            dlog("voice:web event '" + ev + "'");
+          });
+        });
         r.onresult = function(e) {
           const a = [];
-          for (let i = 0; i < e.results[0].length; i++) a.push(e.results[0][i].transcript);
+          const detail = [];
+          for (let i = 0; i < e.results[0].length; i++) {
+            a.push(e.results[0][i].transcript);
+            detail.push({ text: e.results[0][i].transcript, confidence: +e.results[0][i].confidence.toFixed(3) });
+          }
+          dlog("voice:web onresult", { segments: e.results.length, isFinal: e.results[0].isFinal, alternatives: detail });
+          got = true;
           res(clean(a));
         };
         r.onerror = function(e) {
+          dlog("voice:web onerror", e.error);
           rej(e.error);
         };
         r.onend = function() {
+          dlog("voice:web onend", got ? "(had a result already)" : "(NO result, resolving empty)");
           res([]);
         };
         r.start();
@@ -2782,8 +2838,13 @@ input {
   }
   function feedText(raw) {
     const letters = raw.toLowerCase().replace(/\u0153/g, "oe").replace(/\u00e6/g, "ae").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z]/g, "");
-    if (!letters || !canInput()) return;
+    dlog("feed:in", { raw, letters, expectedN: game && game.n, free: game && freeCount() });
+    if (!letters || !canInput()) {
+      dlog("feed:IGNORED", letters ? whyBlocked() : "no letters after cleaning");
+      return;
+    }
     if (letters.length === game.n) {
+      dlog("feed:whole-word fill (length == n)", letters);
       const L = locked();
       const t2 = [];
       for (let i = 0; i < game.n; i++) if (!L[i]) t2.push(letters[i]);
@@ -2797,6 +2858,7 @@ input {
       save();
       return;
     }
+    dlog("feed:letter-by-letter (length != n)", { letters, n: game.n });
     letters.split("").forEach(addLetter);
   }
   function focusNative() {
@@ -2891,6 +2953,7 @@ input {
     frameId = 0;
   }
   function onTimeout() {
+    dlog("timer:TIMEOUT row forfeited", { composed: compose().map(function(x) { return x.ch || "_"; }).join("") });
     pauseTimer();
     setLock(true);
     const r = game.rows.length;
@@ -2952,7 +3015,11 @@ input {
     return game && !game.over && !lock && !paused && !gameEl.hidden && !dlgOpen();
   }
   function addLetter(ch) {
-    if (!canInput()) return;
+    if (!canInput()) {
+      dlog("key:add BLOCKED", ch, whyBlocked());
+      return;
+    }
+    dlog("key:add", ch);
     if (prefs.suggest) {
       if (game.cur >= game.n) return;
       game.cells[game.cur] = ch;
@@ -2971,7 +3038,11 @@ input {
     save();
   }
   function delLetter() {
-    if (!canInput()) return;
+    if (!canInput()) {
+      dlog("key:del BLOCKED", whyBlocked());
+      return;
+    }
+    dlog("key:del");
     if (prefs.suggest) {
       if (!game.cells[game.cur] && game.cur > firstTypedIndex()) game.cur--;
       game.cells[game.cur] = "";
@@ -2997,11 +3068,22 @@ input {
     toast(msg);
   }
   function submit() {
-    if (!canInput()) return;
+    if (!canInput()) {
+      dlog("submit:BLOCKED", whyBlocked());
+      return;
+    }
     const c = compose();
+    dlog("submit:start", {
+      composed: c.map(function(x) { return x.ch || "_"; }).join(""),
+      typed: game.typed.slice(),
+      cells: game.cells.slice(),
+      cur: game.cur,
+      row: game.rows.length + 1
+    });
     if (c.some(function(x) {
       return !x.ch;
     })) {
+      dlog("submit:REJECTED incomplete row (not enough letters)");
       shakeRow(t("few"));
       return;
     }
@@ -3009,6 +3091,7 @@ input {
       return x.ch;
     }).join("");
     if (!validSet(game.lang, game.n).has(g)) {
+      dlog("submit:REJECTED not in word list", { guess: g, strict: game.strict || null });
       if (game.strict) {
         strictFail(g);
         return;
@@ -3019,6 +3102,7 @@ input {
     pauseTimer();
     setLock(true);
     const res = score(g, game.answer);
+    dlog("submit:ACCEPTED", { guess: g, answer: game.answer, score: res.join(""), correct: g === game.answer, row: game.rows.length + 1 });
     const r = game.rows.length;
     game.rows.push({ l: g.split(""), r: res, missed: false });
     resetEntry();
@@ -3036,6 +3120,7 @@ input {
     });
   }
   function strictFail(g) {
+    dlog("submit:strictFail (non-word in strict mode)", { guess: g, mode: game.strict });
     pauseTimer();
     setLock(true);
     const r = game.rows.length;
@@ -3172,6 +3257,7 @@ input {
       w = tok.split(":")[0];
       tries++;
     } while (recent.indexOf(w) !== -1 && tries < 30);
+    dlog("word:picked", { word: w, show: tok.split(":")[1] || w, lang, n, rerollsToAvoidRecent: tries - 1, poolSize: list.length });
     recent.push(w);
     if (recent.length > 60) recent = recent.slice(-60);
     store.set(rk, recent);
@@ -3213,6 +3299,17 @@ input {
     blind = !daily && !!(fixed ? fixed.blind : blind);
     lang = lang || prefs.lang;
     const pick = daily ? dailyAnswer(lang, n, daily) : fixed ? fixed : pickAnswer(lang, n);
+    dlog("game:new", {
+      answer: pick.w,
+      show: pick.show,
+      source: daily ? "daily" : fixed ? "fixed/challenge" : "random",
+      n,
+      lang,
+      secs,
+      strict,
+      blind,
+      daily: daily || null
+    });
     setGame({
       daily: daily || null,
       gk: daily ? dailyKey(lang, n, daily) : fixed ? "C|" + fixed.code : savedGameKey(lang, n, secs, strict, blind),
@@ -3245,6 +3342,7 @@ input {
     key = typeof key === "string" ? key : currentSavedGameKey();
     const s = loadGames()[key];
     if (!s) return;
+    dlog("game:resume", { key, answer: s.answer, n: s.n, rowsSoFar: (s.rows || []).map(function(r) { return r.l.join(""); }) });
     const secs = s.secs !== void 0 ? s.secs : s.timed ? 45 : 0;
     const strict = s.strict || null;
     setGame({
@@ -3288,6 +3386,7 @@ input {
     }
   }
   function endGame(won, reason) {
+    dlog("game:end", { won, reason: reason || null, answer: game.answer, rows: game.rows.map(function(r) { return r.l.join("") + (r.missed ? " (missed)" : ""); }) });
     game.over = true;
     setLock(true);
     pauseTimer();
@@ -4598,10 +4697,16 @@ input {
     transcripts.forEach(function(s) {
       const tk = words(s);
       const rest = tk.slice(1).join(" ");
-      if (tk.length > 1 && fits(parse(rest).length)) {
+      const restLen = parse(rest).length;
+      const wholeLen = parse(tk.join(" ")).length;
+      if (tk.length > 1 && fits(restLen)) {
+        dlog("split:'" + s + "' -> word + spelling", { word: tk[0], spelling: rest, restLetters: restLen, n, free });
         spoken.push(tk[0]);
         spells.push(rest);
-      } else if (fits(parse(tk.join(" ")).length)) spells.push(tk.join(" "));
+      } else if (fits(wholeLen)) {
+        dlog("split:'" + s + "' -> treated ENTIRELY as a spelling (no separate spoken word)", { tokens: tk.length, wholeLetters: wholeLen, n, free });
+        spells.push(tk.join(" "));
+      } else dlog("split:'" + s + "' -> DROPPED (letter count fits neither n nor free)", { tokens: tk.length, restLetters: restLen, wholeLetters: wholeLen, n, free });
     });
     return { words: spoken, spells };
   }
@@ -4624,9 +4729,16 @@ input {
     const heard = spells.map(function(s) {
       return fit(parse(s));
     }).filter(Boolean);
-    if (!heard.length) return null;
+    dlog("resolve:spellings that fit the row", heard, { n, free, locked: locked2.map(function(c) { return c || "_"; }).join(""), forced });
+    if (!heard.length) {
+      dlog("resolve:NO spelling fit the row length -> null");
+      return null;
+    }
     const h = heard[0];
-    if (valid.has(eff(h))) return { w: h, heard: h, eff: eff(h) };
+    if (valid.has(eff(h))) {
+      dlog("resolve:path A - first heard spelling is a valid word", { heard: h, eff: eff(h) });
+      return { w: h, heard: h, eff: eff(h) };
+    }
     const said = spoken.map(function(s) {
       return s.replace(/[^a-z]/g, "");
     }).filter(function(s) {
@@ -4639,10 +4751,15 @@ input {
         return alike(c, s[i]);
       });
     })[0];
-    if (snap) return { w: snap, heard: h, eff: eff(snap) };
+    dlog("resolve:spoken-word candidates", { said, snap: snap || null });
+    if (snap) {
+      dlog("resolve:path B - snapped heard spelling to spoken word", { heard: h, snappedTo: snap });
+      return { w: snap, heard: h, eff: eff(snap) };
+    }
     const alt = heard.filter(function(w) {
       return valid.has(eff(w));
     })[0] || h;
+    dlog("resolve:path C - no snap; using" + (alt === h ? " raw first spelling (not a valid word)" : " another valid spelling"), { heard: h, alt });
     return { w: alt, heard: h, eff: eff(alt) };
   }
 
@@ -4654,13 +4771,23 @@ input {
     tvMic.classList.toggle("on", on);
   }
   function listenGuess() {
-    if (busy || !canInput()) return;
+    if (busy || !canInput()) {
+      dlog("voice:listenGuess BLOCKED", { alreadyListening: busy, ...whyBlocked() });
+      return;
+    }
+    dlog("voice:=== mic pressed ===", { n: game.n, free: freeCount(), locked: locked(), answerHint: game.answer });
     busy = true;
     micOn(true);
     pauseTimer();
     toast(t("v_prompt"), 9e3);
     Voice.listen().then(function(transcripts) {
+      dlog("voice:transcripts (cleaned)", transcripts);
       const x = splitVoice(transcripts, game.n, freeCount());
+      dlog("voice:split", {
+        spokenWords: x.words,
+        spellings: x.spells,
+        spellingsAsLetters: x.spells.map(parse)
+      });
       const r = x.spells.length && canInput() ? resolveVoice(x.words, x.spells, {
         n: game.n,
         free: freeCount(),
@@ -4668,7 +4795,9 @@ input {
         valid: validSet(game.lang, game.n),
         forced: !prefs.suggest
       }) : null;
+      dlog("voice:resolved", r, { canInputNow: canInput() });
       if (!r) throw "none";
+      dlog("voice:feeding word into row", r.w);
       feedText(r.w);
       misses = 0;
       const tv = tvKb();
@@ -4678,16 +4807,29 @@ input {
         t("v_heard") + " " + r.heard.toUpperCase().split("").join(" ") + (r.w !== r.heard ? " → " + r.w.toUpperCase() : "") + (r.eff !== r.w ? " · " + t("v_green") + " " + r.eff.toUpperCase() : "") + (auto && !go ? " · " + t("v_notsent") : ""),
         3200
       );
+      dlog("voice:decision", {
+        heardSpelling: r.heard,
+        placedWord: r.w,
+        effectiveGuess: r.eff,
+        autoSubmitPref: !!prefs.voiceEnter,
+        tvMode: tv,
+        strict: game.strict || null,
+        effIsValidWord: validSet(game.lang, game.n).has(r.eff),
+        willSubmit: !!go
+      });
       if (go) submit();
+      else dlog("voice:NOT auto-submitting, word left in row");
     }).catch(function(e) {
       const soft = e === "none" || /no.?speech|no.?match|abort|understand|timeout/i.test(String(e && e.message || e));
       misses = soft ? misses + 1 : 3;
+      dlog("voice:catch", { error: e, soft, misses });
       if (tvKb() && misses >= 3) {
         voiceFailed(soft);
         return;
       }
       toast(t(soft ? "v_nocatch" : "v_nomic"), 2600);
     }).then(function() {
+      dlog("voice:done (mic released)");
       busy = false;
       micOn(false);
       if (game && !game.over && !lock && !paused && $("#dlgVoiceFail").hidden) startTimer();
@@ -4744,6 +4886,7 @@ input {
   }
 
   // js/main.js
+  dlog("init: debug mode was ON from a previous session");
   initDialogs();
   initKeyboard();
   initPhoneKeyboard();
