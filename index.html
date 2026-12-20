@@ -1643,11 +1643,21 @@ input {
   } catch (e) {
   }
   var dbgT0 = performance.now();
+  function dfmt(v) {
+    if (typeof v === "string") return v;
+    try {
+      const o = JSON.stringify(v, function(k, x) {
+        return x instanceof Error ? String(x) : x;
+      });
+      return o === void 0 ? String(v) : o;
+    } catch (e) {
+      return String(v);
+    }
+  }
   function dlog(tag) {
     if (!DEBUG) return;
-    const a = Array.prototype.slice.call(arguments, 1);
-    a.unshift("[dbg +" + Math.round(performance.now() - dbgT0) + "ms] " + tag);
-    console.log.apply(console, a);
+    const a = Array.prototype.slice.call(arguments, 1).map(dfmt);
+    console.log("[dbg +" + Math.round(performance.now() - dbgT0) + "ms] " + tag + (a.length ? " " + a.join(" ") : ""));
   }
   function whyBlocked() {
     return {
@@ -1665,7 +1675,7 @@ input {
       localStorage.setItem("linguess.debug", DEBUG ? "1" : "0");
     } catch (e) {
     }
-    console.log("[dbg] debug logging " + (DEBUG ? "ON (persists across reloads; setDebug(false) to stop)" : "OFF"));
+    console.log("[dbg] debug logging " + (DEBUG ? "ON (persists across reloads; setDebug(false) to stop). The answer is not logged until the game ends; peek with debugGame().answer" : "OFF"));
     return DEBUG;
   };
   window.debugGame = function() {
@@ -2789,7 +2799,7 @@ input {
         const r = new WSR();
         let got = false;
         r.lang = "en-US";
-        r.maxAlternatives = 5;
+        r.maxAlternatives = 10;
         r.interimResults = false;
         ["start", "audiostart", "soundstart", "speechstart", "speechend", "soundend", "audioend", "nomatch"].forEach(function(ev) {
           r.addEventListener(ev, function() {
@@ -3102,7 +3112,7 @@ input {
     pauseTimer();
     setLock(true);
     const res = score(g, game.answer);
-    dlog("submit:ACCEPTED", { guess: g, answer: game.answer, score: res.join(""), correct: g === game.answer, row: game.rows.length + 1 });
+    dlog("submit:ACCEPTED", { guess: g, score: String(res), correct: g === game.answer, row: game.rows.length + 1 });
     const r = game.rows.length;
     game.rows.push({ l: g.split(""), r: res, missed: false });
     resetEntry();
@@ -3257,7 +3267,7 @@ input {
       w = tok.split(":")[0];
       tries++;
     } while (recent.indexOf(w) !== -1 && tries < 30);
-    dlog("word:picked", { word: w, show: tok.split(":")[1] || w, lang, n, rerollsToAvoidRecent: tries - 1, poolSize: list.length });
+    dlog("word:picked (answer hidden)", { lang, n, rerollsToAvoidRecent: tries - 1, poolSize: list.length });
     recent.push(w);
     if (recent.length > 60) recent = recent.slice(-60);
     store.set(rk, recent);
@@ -3299,9 +3309,7 @@ input {
     blind = !daily && !!(fixed ? fixed.blind : blind);
     lang = lang || prefs.lang;
     const pick = daily ? dailyAnswer(lang, n, daily) : fixed ? fixed : pickAnswer(lang, n);
-    dlog("game:new", {
-      answer: pick.w,
-      show: pick.show,
+    dlog("game:new (answer hidden, see debugGame().answer)", {
       source: daily ? "daily" : fixed ? "fixed/challenge" : "random",
       n,
       lang,
@@ -3342,7 +3350,7 @@ input {
     key = typeof key === "string" ? key : currentSavedGameKey();
     const s = loadGames()[key];
     if (!s) return;
-    dlog("game:resume", { key, answer: s.answer, n: s.n, rowsSoFar: (s.rows || []).map(function(r) { return r.l.join(""); }) });
+    dlog("game:resume (answer hidden)", { key, n: s.n, rowsSoFar: (s.rows || []).map(function(r) { return r.l.join(""); }) });
     const secs = s.secs !== void 0 ? s.secs : s.timed ? 45 : 0;
     const strict = s.strict || null;
     setGame({
@@ -4657,7 +4665,7 @@ input {
   }
 
   // js/voice-words.js
-  var NAMES = "a:a ay eh|b:b bee be|c:c see sea cee|d:d dee|e:e ee|f:f eff ef|g:g gee ji|h:h aitch age|i:i eye aye|j:j jay|k:k kay okay|l:l el ell|m:m em|n:n en|o:o oh owe|p:p pee pea|q:q queue cue|r:r are ar|s:s ess|t:t tea tee|u:u you|v:v vee|w:w dub|x:x ex|y:y why wye|z:z zee zed";
+  var NAMES = "a:a ay eh|b:b bee be|c:c see sea cee|d:d dee|e:e ee|f:f eff ef|g:g gee ji|h:h aitch age|i:i eye aye|j:j jay|k:k kay okay kaye ke|l:l el ell|m:m em|n:n en|o:o oh owe|p:p pee pea|q:q queue cue|r:r are ar|s:s ess|t:t tea tee|u:u you|v:v vee|w:w dub|x:x ex|y:y why wye|z:z zee zed";
   var LETTER_OF = {};
   NAMES.split("|").forEach(function(g) {
     const p = g.split(":");
@@ -4688,25 +4696,54 @@ input {
       return g.indexOf(a) >= 0 && g.indexOf(b) >= 0;
     });
   }
+  var U_ALIAS = { oo: 1, ooh: 1, ew: 1 };
+  function hasRealSpelling(s) {
+    const tk = words(s);
+    return tk.length >= 3 || tk.length > 1 && tk.every(function(w) {
+      return LETTER_OF[w] || w.length <= 2;
+    });
+  }
+  function requireSpelling(transcripts) {
+    if (words(transcripts[0] || "").length !== 1) return transcripts;
+    return transcripts.filter(hasRealSpelling);
+  }
   function splitVoice(transcripts, n, free) {
     const spoken = [];
     const spells = [];
     function fits(len) {
       return len === n || len === free;
     }
-    transcripts.forEach(function(s) {
-      const tk = words(s);
+    function fixU(tk, from) {
+      return tk.map(function(w, i) {
+        return i >= from && U_ALIAS[w] ? "u" : w;
+      });
+    }
+    function attempt(s, tk, tag) {
       const rest = tk.slice(1).join(" ");
       const restLen = parse(rest).length;
       const wholeLen = parse(tk.join(" ")).length;
       if (tk.length > 1 && fits(restLen)) {
-        dlog("split:'" + s + "' -> word + spelling", { word: tk[0], spelling: rest, restLetters: restLen, n, free });
+        dlog("split:'" + s + "' -> word + spelling" + tag, { word: tk[0], spelling: rest, restLetters: restLen, n, free });
         spoken.push(tk[0]);
         spells.push(rest);
-      } else if (fits(wholeLen)) {
-        dlog("split:'" + s + "' -> treated ENTIRELY as a spelling (no separate spoken word)", { tokens: tk.length, wholeLetters: wholeLen, n, free });
+        return true;
+      }
+      if (fits(wholeLen)) {
+        dlog("split:'" + s + "' -> treated ENTIRELY as a spelling (no separate spoken word)" + tag, { tokens: tk.length, wholeLetters: wholeLen, n, free });
         spells.push(tk.join(" "));
-      } else dlog("split:'" + s + "' -> DROPPED (letter count fits neither n nor free)", { tokens: tk.length, restLetters: restLen, wholeLetters: wholeLen, n, free });
+        return true;
+      }
+      return false;
+    }
+    transcripts.forEach(function(s) {
+      const tk = words(s);
+      if (attempt(s, tk, "")) return;
+      const a = fixU(tk, 1);
+      const b = fixU(tk, 0);
+      const tag = " [oo/ooh/ew read as U]";
+      if (a.join(" ") !== tk.join(" ") && attempt(s, a, tag)) return;
+      if (b.join(" ") !== a.join(" ") && attempt(s, b, tag)) return;
+      dlog("split:'" + s + "' -> DROPPED (letter count fits neither n nor free)", { tokens: tk.length, restLetters: parse(tk.slice(1).join(" ")).length, wholeLetters: parse(tk.join(" ")).length, n, free });
     });
     return { words: spoken, spells };
   }
@@ -4770,18 +4807,26 @@ input {
     micBtn.classList.toggle("on", on);
     tvMic.classList.toggle("on", on);
   }
+  var respelled = false;
   function listenGuess() {
     if (busy || !canInput()) {
       dlog("voice:listenGuess BLOCKED", { alreadyListening: busy, ...whyBlocked() });
       return;
     }
-    dlog("voice:=== mic pressed ===", { n: game.n, free: freeCount(), locked: locked(), answerHint: game.answer });
+    dlog("voice:=== mic pressed ===", { n: game.n, free: freeCount(), locked: locked().map(function(c) { return c || "_"; }).join("") });
     busy = true;
     micOn(true);
     pauseTimer();
     toast(t("v_prompt"), 9e3);
-    Voice.listen().then(function(transcripts) {
-      dlog("voice:transcripts (cleaned)", transcripts);
+    let again = false;
+    Voice.listen().then(function(heard) {
+      dlog("voice:transcripts (cleaned)", heard);
+      const transcripts = requireSpelling(heard);
+      if (heard.length && !transcripts.length) {
+        dlog("voice:LONE WORD with no spelling in any alternative -> asking to spell", { top: heard[0] });
+        throw "nospell";
+      }
+      if (transcripts.length !== heard.length) dlog("voice:top transcript was a lone word; using only the alternatives that include a spelling", transcripts);
       const x = splitVoice(transcripts, game.n, freeCount());
       dlog("voice:split", {
         spokenWords: x.words,
@@ -4800,6 +4845,7 @@ input {
       dlog("voice:feeding word into row", r.w);
       feedText(r.w);
       misses = 0;
+      respelled = false;
       const tv = tvKb();
       const auto = prefs.voiceEnter || tv;
       const go = auto && (tv || !game.strict || validSet(game.lang, game.n).has(r.eff));
@@ -4820,6 +4866,13 @@ input {
       if (go) submit();
       else dlog("voice:NOT auto-submitting, word left in row");
     }).catch(function(e) {
+      if (e === "nospell") {
+        dlog("voice:catch nospell", { autoReopen: !respelled });
+        toast("Say the word, then spell it", 2600);
+        if (!respelled) again = true;
+        respelled = !respelled;
+        return;
+      }
       const soft = e === "none" || /no.?speech|no.?match|abort|understand|timeout/i.test(String(e && e.message || e));
       misses = soft ? misses + 1 : 3;
       dlog("voice:catch", { error: e, soft, misses });
@@ -4833,6 +4886,7 @@ input {
       busy = false;
       micOn(false);
       if (game && !game.over && !lock && !paused && $("#dlgVoiceFail").hidden) startTimer();
+      if (again) setTimeout(listenGuess, 450);
     });
   }
   function voiceFailed(soft) {
