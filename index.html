@@ -1065,6 +1065,11 @@ input {
   font-size: 10px;
   font-weight: 700;
 }
+/* Four quick-start cards share the row: their labels stay on one line, even "Classique" on a 320 px phone */
+#segPre .oc {
+  font-size: 12px;
+  padding-inline: 1px;
+}
 /* Voice: the small mic at the top, the big one that takes the keyboard's place in TV mode */
 /* Listening: a ring in the alert colour (white text on that colour is too pale in two of the skins) */
 #micBtn.on {
@@ -1543,7 +1548,6 @@ input {
       <button type="button" class="btn small ico" id="statsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span data-i18n="stats"></span></button>
       <button type="button" class="btn small ico" id="helpBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.6a2.5 2.5 0 1 1 3.5 2.3c-.8.4-1.1.9-1.1 1.7"/><path d="M12 17.1v.1"/></svg><span data-i18n="howto"></span></button>
       <button type="button" class="btn small ico" id="settingsBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h8.8M17.2 7H20M4 12h2.8M11.2 12H20M4 17h10.8M19.2 17H20"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="12" r="2.2"/><circle cx="17" cy="17" r="2.2"/></svg><span data-i18n="settings"></span></button>
-      <button type="button" class="btn small ico" id="tvBtn" aria-pressed="false" data-i18n-aria="tv_mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 21h8"/></svg><span>TV</span></button>
     </div>
   </section>
 
@@ -1998,6 +2002,13 @@ input {
   }))
     prefs.secs = 25;
   if (prefs.strict !== "hard") prefs.strict = "easy";
+  function leaveTv() {
+    if (!prefs.tv) return false;
+    prefs.tv = false;
+    if (prefs.tvPrev) Object.assign(prefs, prefs.tvPrev);
+    prefs.tvPrev = null;
+    return true;
+  }
   function curSecs() {
     return prefs.mode === "timed" ? prefs.secs : 0;
   }
@@ -3893,14 +3904,342 @@ input {
     );
   }
 
+  // js/voice-words.js
+  var SPEC = {
+    en: {
+      names: "a:a ay eh|b:b bee be|c:c see sea cee|d:d dee|e:e ee|f:f eff ef|g:g gee ji|h:h aitch age|i:i eye aye|j:j jay|k:k kay okay kaye ke|l:l el ell|m:m em|n:n en|o:o oh owe|p:p pee pea|q:q queue cue|r:r are ar|s:s ess|t:t tea tee|u:u you|v:v vee|w:w dub|x:x ex|y:y why wye|z:z zee zed",
+      alike: ["bcdegptvz", "mn", "fsx", "ajk", "iy"],
+      // letters that sound alike: a recognizer mixes them up
+      doubles: ["double"],
+      // "double l" is ll
+      w: "u",
+      // "double you" is the letter w
+      pairs: {},
+      // two words for one letter
+      uAlias: { oo: 1, ooh: 1, ew: 1 },
+      // a recognizer often writes the letter U as one of these
+      loneWord: false,
+      // a word without its spelling is not accepted: ask the player to spell
+      trustWord: false,
+      // the spoken word never overrides what was spelled
+      repair: false
+      // a spelling that is not a word is not corrected from the word list
+    },
+    fr: {
+      names: "a:a ah as|b:b be bey bee baie|c:c ce se ces ses sait|d:d de des|e:e eu eux euh heu|f:f ef eff effe|g:g ge gue|h:h hache ache ash|i:i hi|j:j ji gi|k:k ka ca kas cas kah|l:l el elle aile elles|m:m em eme emme aime ame|n:n en enne ene haine aine|o:o eau au haut os oh|p:p pe pet pee paie paix pais pays|q:q cu ku queue que|r:r er ers erre air aire ere here|s:s es est ess esse|t:t te tes tais taie the tay tee|u:u hu hue|v:v ve vais vee|w:w doubleve doublev|x:x ix ixe iks ics|y:y igrec grec ygrec|z:z zed zede zet",
+      alike: ["bcdgptv", "mn", "fsx", "gj", "ka", "qu", "eu", "iy"],
+      doubles: ["double", "deux"],
+      // "double m" and "deux m" are mm
+      w: "v",
+      // "double vé" is the letter w
+      pairs: { i: { grec: "y" }, j: { ai: "g" } },
+      // "i grec" is y, "j'ai" is how "gé" is often written
+      uAlias: {},
+      /* French recognizers are good with words and poor with the names of letters ("o i r" comes back as "vos"),
+         so the word alone is enough, and a valid spoken word beats a spelling that is not a word. */
+      loneWord: true,
+      trustWord: true,
+      repair: true
+      // "r a m g" is rang: m and n sound alike, and the word list has only one word that fits
+    }
+  };
+  function build(spec) {
+    const letterOf = {};
+    spec.names.split("|").forEach(function(g) {
+      const p = g.split(":");
+      p[1].split(" ").forEach(function(w) {
+        letterOf[w] = p[0];
+      });
+    });
+    return { letterOf, spec };
+  }
+  var LANGS = { en: build(SPEC.en), fr: build(SPEC.fr) };
+  function lang(l) {
+    return LANGS[l] || LANGS.en;
+  }
+  function plain(s) {
+    return s.toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  }
+  function words(s) {
+    return plain(s).replace(/[^a-z ]/g, " ").split(/\s+/).filter(Boolean);
+  }
+  function parse(s, l) {
+    const L = lang(l);
+    const tk = words(s);
+    const out = [];
+    for (let i = 0; i < tk.length; i++) {
+      const w = tk[i];
+      const next = tk[i + 1];
+      if (L.spec.pairs[w] && L.spec.pairs[w][next]) {
+        out.push(L.spec.pairs[w][next]);
+        i++;
+      } else if (L.spec.doubles.indexOf(w) >= 0 && L.letterOf[next]) {
+        if (w === "double" && L.letterOf[next] === L.spec.w) out.push("w");
+        else out.push(L.letterOf[next], L.letterOf[next]);
+        i++;
+      } else if (L.letterOf[w]) out.push(L.letterOf[w]);
+      else out.push.apply(out, w.split(""));
+    }
+    return out;
+  }
+  function alike(a, b, l) {
+    return a === b || lang(l).spec.alike.some(function(g) {
+      return g.indexOf(a) >= 0 && g.indexOf(b) >= 0;
+    });
+  }
+  function hasRealSpelling(s, l) {
+    const tk = words(s);
+    return tk.length >= 3 || tk.length > 1 && tk.every(function(w) {
+      return lang(l).letterOf[w] || w.length <= 2;
+    });
+  }
+  function requireSpelling(transcripts, l) {
+    if (lang(l).spec.loneWord || words(transcripts[0] || "").length !== 1) return transcripts;
+    return transcripts.filter(function(s) {
+      return hasRealSpelling(s, l);
+    });
+  }
+  function splitVoice(transcripts, n, free, l) {
+    const spoken = [];
+    const spells = [];
+    function fits(len) {
+      return len === n || len === free;
+    }
+    function fixU(tk, from) {
+      return tk.map(function(w, i) {
+        return i >= from && lang(l).spec.uAlias[w] ? "u" : w;
+      });
+    }
+    function attempt(tk) {
+      if (tk.length === 1 && lang(l).spec.trustWord) {
+        if (!fits(tk[0].length)) return false;
+        spells.push(tk[0].split("").join(" "));
+        return true;
+      }
+      const rest = tk.slice(1).join(" ");
+      if (tk.length > 1 && fits(parse(rest, l).length)) {
+        spoken.push(tk[0]);
+        spells.push(rest);
+        return true;
+      }
+      if (fits(parse(tk.join(" "), l).length)) {
+        spells.push(tk.join(" "));
+        return true;
+      }
+      return false;
+    }
+    transcripts.forEach(function(s) {
+      const tk = words(s);
+      if (attempt(tk)) return;
+      const a = fixU(tk, 1);
+      const b = fixU(tk, 0);
+      if (a.join(" ") !== tk.join(" ") && attempt(a)) return;
+      if (b.join(" ") !== a.join(" ") && attempt(b)) return;
+      if (lang(l).spec.trustWord && tk.length > 1) spoken.push(tk[0]);
+    });
+    return { words: spoken, spells };
+  }
+  function resolveVoice(spoken, spells, ctx) {
+    const { n, free, locked: locked2, valid, forced, lang: l } = ctx;
+    function fit(a) {
+      let k = 0;
+      if (a.length === n) return a.join("");
+      if (a.length === free)
+        return locked2.map(function(c) {
+          return c || a[k++];
+        }).join("");
+      return null;
+    }
+    function eff(w) {
+      return forced ? w.split("").map(function(c, i) {
+        return locked2[i] || c;
+      }).join("") : w;
+    }
+    const heard = spells.map(function(s) {
+      return fit(parse(s, l));
+    }).filter(Boolean);
+    const trust = lang(l).spec.trustWord;
+    if (!heard.length && !trust) return null;
+    const h = heard[0];
+    if (h && valid.has(eff(h))) return { w: h, heard: h, eff: eff(h) };
+    function repairSpelling(letters) {
+      const most = n >= 6 ? 2 : 1;
+      let best = [];
+      let exact = -1;
+      valid.forEach(function(w) {
+        if (w.length !== n) return;
+        let same = 0;
+        let alikes = 0;
+        for (let i = 0; i < n; i++) {
+          if (forced && locked2[i]) {
+            if (w[i] !== locked2[i]) return;
+            same++;
+          } else if (w[i] === letters[i]) same++;
+          else if (alike(letters[i], w[i], l)) alikes++;
+          else return;
+        }
+        if (!alikes || alikes > most) return;
+        if (same > exact) {
+          best = [w];
+          exact = same;
+        } else if (same === exact) best.push(w);
+      });
+      if (best.length > 1)
+        best = best.filter(function(w) {
+          return said.indexOf(w) >= 0;
+        });
+      return best.length === 1 ? best[0] : null;
+    }
+    const said = spoken.map(function(s) {
+      return plain(s).replace(/[^a-z]/g, "");
+    }).filter(function(s) {
+      return s.length === n && valid.has(s) && (!forced || locked2.every(function(c, i) {
+        return !c || s[i] === c;
+      }));
+    });
+    if (!h) return said.length ? { w: said[0], heard: said[0], eff: eff(said[0]) } : null;
+    const snap = said.filter(function(s) {
+      return h.split("").every(function(c, i) {
+        return alike(c, s[i], l);
+      });
+    })[0];
+    if (snap) return { w: snap, heard: h, eff: eff(snap) };
+    const alt = heard.filter(function(w) {
+      return valid.has(eff(w));
+    })[0];
+    if (alt) return { w: alt, heard: h, eff: eff(alt) };
+    const fixed = lang(l).spec.repair ? repairSpelling(h) : null;
+    if (fixed) return { w: fixed, heard: h, eff: eff(fixed) };
+    if (trust && said.length) {
+      const close = function(w) {
+        return h.split("").filter(function(c, i) {
+          return alike(c, w[i], l);
+        }).length;
+      };
+      const best = said.slice().sort(function(x, y) {
+        return close(y) - close(x);
+      })[0];
+      return { w: best, heard: h, eff: eff(best) };
+    }
+    return { w: h, heard: h, eff: eff(h) };
+  }
+
+  // js/voice-input.js
+  var busy = false;
+  var misses = 0;
+  var reasked = false;
+  function micOn(on) {
+    micBtn.classList.toggle("on", on);
+    tvMic.classList.toggle("on", on);
+  }
+  function listenGuess() {
+    if (busy || !canInput()) return;
+    busy = true;
+    micOn(true);
+    pauseTimer();
+    toast(t("v_prompt"), 9e3);
+    let again = false;
+    Voice.listen(game.lang).then(function(heard) {
+      const transcripts = requireSpelling(heard, game.lang);
+      if (heard.length && !transcripts.length) throw "nospell";
+      const x = splitVoice(transcripts, game.n, freeCount(), game.lang);
+      const r = (x.spells.length || x.words.length) && canInput() ? resolveVoice(x.words, x.spells, {
+        n: game.n,
+        free: freeCount(),
+        locked: locked(),
+        valid: validSet(game.lang, game.n),
+        forced: !prefs.suggest,
+        lang: game.lang
+      }) : null;
+      if (!r) throw "none";
+      feedText(r.w);
+      misses = 0;
+      reasked = false;
+      const tv = tvKb();
+      const auto = prefs.voiceEnter || tv;
+      const go = auto && (tv || !game.strict || validSet(game.lang, game.n).has(r.eff));
+      toast(
+        t("v_heard") + " " + r.heard.toUpperCase().split("").join(" ") + (r.w !== r.heard ? " → " + r.w.toUpperCase() : "") + (r.eff !== r.w ? " · " + t("v_green") + " " + r.eff.toUpperCase() : "") + (validSet(game.lang, game.n).has(r.eff) ? "" : " · « " + heard[0].slice(0, 40) + " »") + // what the recognizer wrote
+        (auto && !go ? " · " + t("v_notsent") : ""),
+        3200
+      );
+      if (go) submit();
+    }).catch(function(e) {
+      if (e === "nospell") {
+        toast(t("v_spell"), 2600);
+        again = !reasked;
+        reasked = !reasked;
+        return;
+      }
+      const soft = e === "none" || /no.?speech|no.?match|abort|understand|timeout/i.test(String(e && e.message || e));
+      misses = soft ? misses + 1 : 3;
+      if (tvKb() && misses >= 3) {
+        voiceFailed(soft);
+        return;
+      }
+      toast(t(soft ? "v_nocatch" : "v_nomic"), 2600);
+    }).then(function() {
+      busy = false;
+      micOn(false);
+      if (game && !game.over && !lock && !paused && $("#dlgVoiceFail").hidden) startTimer();
+      if (again) setTimeout(listenGuess, 450);
+    });
+  }
+  function voiceFailed(soft) {
+    misses = 0;
+    $("#vfMsg").textContent = t(soft ? "vf_soft" : "vf_hard");
+    pauseTimer();
+    openDlg("dlgVoiceFail");
+  }
+  function toggleTv() {
+    setTvFallback(false);
+    misses = 0;
+    if (!prefs.tv) {
+      prefs.tvPrev = {
+        mode: prefs.mode,
+        secs: prefs.secs,
+        strictOn: prefs.strictOn,
+        strict: prefs.strict,
+        blind: prefs.blind
+      };
+      prefs.mode = "timed";
+      prefs.secs = 10;
+      prefs.strictOn = true;
+      prefs.strict = "easy";
+      prefs.blind = false;
+      prefs.tv = true;
+    } else leaveTv();
+    savePrefs();
+    renderMenu();
+    applyNative();
+    toast(t(!prefs.tv ? "tv_off" : Voice.ok ? "tv_on" : "tv_on_kb"), 3200);
+  }
+  function initVoice() {
+    micBtn.addEventListener("click", listenGuess);
+    tvMic.addEventListener("click", listenGuess);
+    $("#voiceEnBtn").addEventListener("click", function() {
+      prefs.voiceEnter = !prefs.voiceEnter;
+      savePrefs();
+      renderMenu();
+    });
+    $("#vfOk").addEventListener("click", function() {
+      setTvFallback(true);
+      applyNative();
+      if (game && !game.over && !lock && !paused) startTimer();
+    });
+  }
+
   // js/quick-start.js
   var PRESETS = [
     { k: "pre_classic", p: { n: 5, mode: "untimed", strictOn: false, blind: false } },
     { k: "pre_speed", p: { n: 5, mode: "timed", secs: 25, strictOn: false, blind: false } },
-    { k: "pre_hard", p: { n: 5, mode: "untimed", strictOn: true, strict: "hard", blind: true } }
+    { k: "pre_hard", p: { n: 5, mode: "untimed", strictOn: true, strict: "hard", blind: true } },
+    { k: "tv_mode", tv: true }
   ];
-  function presetOn(p) {
-    return prefs.n === p.n && prefs.mode === p.mode && (p.mode !== "timed" || prefs.secs === p.secs) && !!prefs.strictOn === p.strictOn && (!p.strictOn || prefs.strict === p.strict) && !!prefs.blind === p.blind;
+  function presetOn(pr) {
+    const p = pr.p;
+    if (pr.tv) return !!prefs.tv;
+    return !prefs.tv && prefs.n === p.n && prefs.mode === p.mode && (p.mode !== "timed" || prefs.secs === p.secs) && !!prefs.strictOn === p.strictOn && (!p.strictOn || prefs.strict === p.strict) && !!prefs.blind === p.blind;
   }
   function paintPresets() {
     const box = $("#segPre");
@@ -3910,12 +4249,13 @@ input {
         b.type = "button";
         b.className = "oc";
         b.setAttribute("data-i", i);
+        if (pr.tv) b.id = "tvBtn";
         b.appendChild(document.createElement("b"));
         box.appendChild(b);
       });
     Array.prototype.forEach.call(box.children, function(b, i) {
       b.firstChild.textContent = t(PRESETS[i].k);
-      b.setAttribute("aria-pressed", String(presetOn(PRESETS[i].p)));
+      b.setAttribute("aria-pressed", String(presetOn(PRESETS[i])));
     });
   }
   function paintOngoing() {
@@ -3941,7 +4281,13 @@ input {
     $("#segPre").addEventListener("click", function(e) {
       const b = e.target.closest("button");
       if (!b) return;
-      Object.assign(prefs, PRESETS[+b.getAttribute("data-i")].p);
+      const pr = PRESETS[+b.getAttribute("data-i")];
+      if (pr.tv) {
+        toggleTv();
+        return;
+      }
+      leaveTv();
+      Object.assign(prefs, pr.p);
       savePrefs();
       renderMenu();
     });
@@ -4080,7 +4426,6 @@ input {
     tgl("#rmBtn", prefs.rm);
     tgl("#sugBtn", prefs.suggest);
     tgl("#voiceEnBtn", prefs.voiceEnter);
-    $("#tvBtn").setAttribute("aria-pressed", String(!!prefs.tv));
     tgl("#hapBtn", prefs.haptics && canBuzz());
     $("#hapBtn").disabled = !canBuzz();
     $("#hapNote").textContent = canBuzz() ? t("set_haptics_note") : t("set_haptics_na");
@@ -4135,6 +4480,9 @@ input {
     fitViewport();
     renderMenu();
   }
+  function byHand() {
+    if (leaveTv()) toast(t("tv_off"), 2200);
+  }
   function initMenu() {
     $("#segLen").addEventListener("click", function(e) {
       const b = e.target.closest("button");
@@ -4146,6 +4494,7 @@ input {
     $("#segFirst").addEventListener("click", function(e) {
       const b = e.target.closest("button");
       if (!b) return;
+      byHand();
       prefs.blind = b.getAttribute("data-blind") === "1";
       savePrefs();
       renderMenu();
@@ -4153,6 +4502,7 @@ input {
     $("#segClock").addEventListener("click", function(e) {
       const b = e.target.closest("button");
       if (!b) return;
+      byHand();
       const secs = +b.getAttribute("data-secs");
       if (secs) {
         prefs.mode = "timed";
@@ -4164,6 +4514,7 @@ input {
     $("#segStrict").addEventListener("click", function(e) {
       const b = e.target.closest("button");
       if (!b) return;
+      byHand();
       const v = b.getAttribute("data-strict");
       if (v) {
         prefs.strictOn = true;
@@ -5273,302 +5624,6 @@ input {
       if (!b) return;
       statsFilter.strict = b.getAttribute("data-strict") || null;
       renderStats();
-    });
-  }
-
-  // js/voice-words.js
-  var SPEC = {
-    en: {
-      names: "a:a ay eh|b:b bee be|c:c see sea cee|d:d dee|e:e ee|f:f eff ef|g:g gee ji|h:h aitch age|i:i eye aye|j:j jay|k:k kay okay kaye ke|l:l el ell|m:m em|n:n en|o:o oh owe|p:p pee pea|q:q queue cue|r:r are ar|s:s ess|t:t tea tee|u:u you|v:v vee|w:w dub|x:x ex|y:y why wye|z:z zee zed",
-      alike: ["bcdegptvz", "mn", "fsx", "ajk", "iy"],
-      // letters that sound alike: a recognizer mixes them up
-      doubles: ["double"],
-      // "double l" is ll
-      w: "u",
-      // "double you" is the letter w
-      pairs: {},
-      // two words for one letter
-      uAlias: { oo: 1, ooh: 1, ew: 1 },
-      // a recognizer often writes the letter U as one of these
-      loneWord: false,
-      // a word without its spelling is not accepted: ask the player to spell
-      trustWord: false
-      // the spoken word never overrides what was spelled
-    },
-    fr: {
-      names: "a:a ah as|b:b be bey bee baie|c:c ce se ces ses sait|d:d de des|e:e eu eux euh heu|f:f ef eff effe|g:g ge gue|h:h hache ache ash|i:i hi|j:j ji gi|k:k ka ca kas cas kah|l:l el elle aile elles|m:m em eme emme aime ame|n:n en enne ene haine aine|o:o eau au haut os oh|p:p pe pet pee paie paix pais pays|q:q cu ku queue que|r:r er ers erre air aire ere here|s:s es est ess esse|t:t te tes tais taie the tay tee|u:u hu hue|v:v ve vais vee|w:w doubleve doublev|x:x ix ixe iks ics|y:y igrec grec ygrec|z:z zed zede zet",
-      alike: ["bcdgptv", "mn", "fsx", "gj", "ka", "qu", "eu", "iy"],
-      doubles: ["double", "deux"],
-      // "double m" and "deux m" are mm
-      w: "v",
-      // "double vé" is the letter w
-      pairs: { i: { grec: "y" }, j: { ai: "g" } },
-      // "i grec" is y, "j'ai" is how "gé" is often written
-      uAlias: {},
-      /* French recognizers are good with words and poor with the names of letters ("o i r" comes back as "vos"),
-         so the word alone is enough, and a valid spoken word beats a spelling that is not a word. */
-      loneWord: true,
-      trustWord: true
-    }
-  };
-  function build(spec) {
-    const letterOf = {};
-    spec.names.split("|").forEach(function(g) {
-      const p = g.split(":");
-      p[1].split(" ").forEach(function(w) {
-        letterOf[w] = p[0];
-      });
-    });
-    return { letterOf, spec };
-  }
-  var LANGS = { en: build(SPEC.en), fr: build(SPEC.fr) };
-  function lang(l) {
-    return LANGS[l] || LANGS.en;
-  }
-  function plain(s) {
-    return s.toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  }
-  function words(s) {
-    return plain(s).replace(/[^a-z ]/g, " ").split(/\s+/).filter(Boolean);
-  }
-  function parse(s, l) {
-    const L = lang(l);
-    const tk = words(s);
-    const out = [];
-    for (let i = 0; i < tk.length; i++) {
-      const w = tk[i];
-      const next = tk[i + 1];
-      if (L.spec.pairs[w] && L.spec.pairs[w][next]) {
-        out.push(L.spec.pairs[w][next]);
-        i++;
-      } else if (L.spec.doubles.indexOf(w) >= 0 && L.letterOf[next]) {
-        if (w === "double" && L.letterOf[next] === L.spec.w) out.push("w");
-        else out.push(L.letterOf[next], L.letterOf[next]);
-        i++;
-      } else if (L.letterOf[w]) out.push(L.letterOf[w]);
-      else out.push.apply(out, w.split(""));
-    }
-    return out;
-  }
-  function alike(a, b, l) {
-    return a === b || lang(l).spec.alike.some(function(g) {
-      return g.indexOf(a) >= 0 && g.indexOf(b) >= 0;
-    });
-  }
-  function hasRealSpelling(s, l) {
-    const tk = words(s);
-    return tk.length >= 3 || tk.length > 1 && tk.every(function(w) {
-      return lang(l).letterOf[w] || w.length <= 2;
-    });
-  }
-  function requireSpelling(transcripts, l) {
-    if (lang(l).spec.loneWord || words(transcripts[0] || "").length !== 1) return transcripts;
-    return transcripts.filter(function(s) {
-      return hasRealSpelling(s, l);
-    });
-  }
-  function splitVoice(transcripts, n, free, l) {
-    const spoken = [];
-    const spells = [];
-    function fits(len) {
-      return len === n || len === free;
-    }
-    function fixU(tk, from) {
-      return tk.map(function(w, i) {
-        return i >= from && lang(l).spec.uAlias[w] ? "u" : w;
-      });
-    }
-    function attempt(tk) {
-      if (tk.length === 1 && lang(l).spec.trustWord) {
-        if (!fits(tk[0].length)) return false;
-        spells.push(tk[0].split("").join(" "));
-        return true;
-      }
-      const rest = tk.slice(1).join(" ");
-      if (tk.length > 1 && fits(parse(rest, l).length)) {
-        spoken.push(tk[0]);
-        spells.push(rest);
-        return true;
-      }
-      if (fits(parse(tk.join(" "), l).length)) {
-        spells.push(tk.join(" "));
-        return true;
-      }
-      return false;
-    }
-    transcripts.forEach(function(s) {
-      const tk = words(s);
-      if (attempt(tk)) return;
-      const a = fixU(tk, 1);
-      const b = fixU(tk, 0);
-      if (a.join(" ") !== tk.join(" ") && attempt(a)) return;
-      if (b.join(" ") !== a.join(" ") && attempt(b)) return;
-      if (lang(l).spec.trustWord && tk.length > 1) spoken.push(tk[0]);
-    });
-    return { words: spoken, spells };
-  }
-  function resolveVoice(spoken, spells, ctx) {
-    const { n, free, locked: locked2, valid, forced, lang: l } = ctx;
-    function fit(a) {
-      let k = 0;
-      if (a.length === n) return a.join("");
-      if (a.length === free)
-        return locked2.map(function(c) {
-          return c || a[k++];
-        }).join("");
-      return null;
-    }
-    function eff(w) {
-      return forced ? w.split("").map(function(c, i) {
-        return locked2[i] || c;
-      }).join("") : w;
-    }
-    const heard = spells.map(function(s) {
-      return fit(parse(s, l));
-    }).filter(Boolean);
-    const trust = lang(l).spec.trustWord;
-    if (!heard.length && !trust) return null;
-    const h = heard[0];
-    if (h && valid.has(eff(h))) return { w: h, heard: h, eff: eff(h) };
-    const said = spoken.map(function(s) {
-      return plain(s).replace(/[^a-z]/g, "");
-    }).filter(function(s) {
-      return s.length === n && valid.has(s) && (!forced || locked2.every(function(c, i) {
-        return !c || s[i] === c;
-      }));
-    });
-    if (!h) return said.length ? { w: said[0], heard: said[0], eff: eff(said[0]) } : null;
-    const snap = said.filter(function(s) {
-      return h.split("").every(function(c, i) {
-        return alike(c, s[i], l);
-      });
-    })[0];
-    if (snap) return { w: snap, heard: h, eff: eff(snap) };
-    const alt = heard.filter(function(w) {
-      return valid.has(eff(w));
-    })[0];
-    if (alt) return { w: alt, heard: h, eff: eff(alt) };
-    if (trust && said.length) {
-      const close = function(w) {
-        return h.split("").filter(function(c, i) {
-          return alike(c, w[i], l);
-        }).length;
-      };
-      const best = said.slice().sort(function(x, y) {
-        return close(y) - close(x);
-      })[0];
-      return { w: best, heard: h, eff: eff(best) };
-    }
-    return { w: h, heard: h, eff: eff(h) };
-  }
-
-  // js/voice-input.js
-  var busy = false;
-  var misses = 0;
-  var reasked = false;
-  function micOn(on) {
-    micBtn.classList.toggle("on", on);
-    tvMic.classList.toggle("on", on);
-  }
-  function listenGuess() {
-    if (busy || !canInput()) return;
-    busy = true;
-    micOn(true);
-    pauseTimer();
-    toast(t("v_prompt"), 9e3);
-    let again = false;
-    Voice.listen(game.lang).then(function(heard) {
-      const transcripts = requireSpelling(heard, game.lang);
-      if (heard.length && !transcripts.length) throw "nospell";
-      const x = splitVoice(transcripts, game.n, freeCount(), game.lang);
-      const r = (x.spells.length || x.words.length) && canInput() ? resolveVoice(x.words, x.spells, {
-        n: game.n,
-        free: freeCount(),
-        locked: locked(),
-        valid: validSet(game.lang, game.n),
-        forced: !prefs.suggest,
-        lang: game.lang
-      }) : null;
-      if (!r) throw "none";
-      feedText(r.w);
-      misses = 0;
-      reasked = false;
-      const tv = tvKb();
-      const auto = prefs.voiceEnter || tv;
-      const go = auto && (tv || !game.strict || validSet(game.lang, game.n).has(r.eff));
-      toast(
-        t("v_heard") + " " + r.heard.toUpperCase().split("").join(" ") + (r.w !== r.heard ? " → " + r.w.toUpperCase() : "") + (r.eff !== r.w ? " · " + t("v_green") + " " + r.eff.toUpperCase() : "") + (validSet(game.lang, game.n).has(r.eff) ? "" : " · « " + heard[0].slice(0, 40) + " »") + // what the recognizer wrote
-        (auto && !go ? " · " + t("v_notsent") : ""),
-        3200
-      );
-      if (go) submit();
-    }).catch(function(e) {
-      if (e === "nospell") {
-        toast(t("v_spell"), 2600);
-        again = !reasked;
-        reasked = !reasked;
-        return;
-      }
-      const soft = e === "none" || /no.?speech|no.?match|abort|understand|timeout/i.test(String(e && e.message || e));
-      misses = soft ? misses + 1 : 3;
-      if (tvKb() && misses >= 3) {
-        voiceFailed(soft);
-        return;
-      }
-      toast(t(soft ? "v_nocatch" : "v_nomic"), 2600);
-    }).then(function() {
-      busy = false;
-      micOn(false);
-      if (game && !game.over && !lock && !paused && $("#dlgVoiceFail").hidden) startTimer();
-      if (again) setTimeout(listenGuess, 450);
-    });
-  }
-  function voiceFailed(soft) {
-    misses = 0;
-    $("#vfMsg").textContent = t(soft ? "vf_soft" : "vf_hard");
-    pauseTimer();
-    openDlg("dlgVoiceFail");
-  }
-  function toggleTv() {
-    setTvFallback(false);
-    misses = 0;
-    if (!prefs.tv) {
-      prefs.tvPrev = {
-        mode: prefs.mode,
-        secs: prefs.secs,
-        strictOn: prefs.strictOn,
-        strict: prefs.strict,
-        blind: prefs.blind
-      };
-      prefs.mode = "timed";
-      prefs.secs = 10;
-      prefs.strictOn = true;
-      prefs.strict = "easy";
-      prefs.blind = false;
-      prefs.tv = true;
-    } else {
-      prefs.tv = false;
-      if (prefs.tvPrev) Object.assign(prefs, prefs.tvPrev);
-      prefs.tvPrev = null;
-    }
-    savePrefs();
-    renderMenu();
-    applyNative();
-    toast(t(!prefs.tv ? "tv_off" : Voice.ok ? "tv_on" : "tv_on_kb"), 3200);
-  }
-  function initVoice() {
-    micBtn.addEventListener("click", listenGuess);
-    tvMic.addEventListener("click", listenGuess);
-    $("#tvBtn").addEventListener("click", toggleTv);
-    $("#voiceEnBtn").addEventListener("click", function() {
-      prefs.voiceEnter = !prefs.voiceEnter;
-      savePrefs();
-      renderMenu();
-    });
-    $("#vfOk").addEventListener("click", function() {
-      setTvFallback(true);
-      applyNative();
-      if (game && !game.over && !lock && !paused) startTimer();
     });
   }
 
