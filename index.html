@@ -4159,7 +4159,7 @@ input {
       const auto = prefs.voiceEnter || tv;
       const go = auto && (tv || !game.strict || validSet(game.lang, game.n).has(r.eff));
       toast(
-        t("v_heard") + " " + r.heard.toUpperCase().split("").join(" ") + (r.w !== r.heard ? " → " + r.w.toUpperCase() : "") + (r.eff !== r.w ? " · " + t("v_green") + " " + r.eff.toUpperCase() : "") + (validSet(game.lang, game.n).has(r.eff) ? "" : " · « " + heard[0].slice(0, 40) + " »") + // what the recognizer wrote
+        t("v_heard") + " " + r.heard.toUpperCase().split("").join(" ") + (r.w !== r.heard ? " → " + r.w.toUpperCase() : "") + (r.eff !== r.w ? " · " + t("v_green") + " " + r.eff.toUpperCase() : "") + " · « " + heard[0].slice(0, 40) + " »" + // what the recognizer wrote, to tell a misheard word from misheard letters
         (auto && !go ? " · " + t("v_notsent") : ""),
         3200
       );
