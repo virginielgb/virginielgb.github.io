@@ -1469,7 +1469,11 @@ input {
   padding: 10px 16px;
   border-radius: 10px;
   pointer-events: none;
-  white-space: nowrap;
+  width: max-content;
+  max-width: calc(
+    100vw - 24px
+  ); /* a long message (what was heard, and how it was read) wraps instead of leaving the screen */
+  text-align: center;
 }
 @media (prefers-reduced-motion: reduce) {
   * {
@@ -2614,12 +2618,12 @@ input {
       tv_on: "Mode TV activé · 10 s, Facile, première lettre donnée, voix seule",
       tv_on_kb: "Mode TV activé · le clavier reste : la voix demande un micro et la reconnaissance vocale",
       mic_aria: "Dire sa proposition",
-      v_prompt: "Dites le mot, puis épelez-le…",
+      v_prompt: "Dites le mot (puis épelez-le si besoin)…",
       v_spell: "Dites le mot, puis épelez-le",
       v_heard: "Entendu",
       v_green: "les lettres vertes restent :",
       v_notsent: "pas un mot, non envoyé",
-      v_nocatch: "Pas compris. Épelez juste après le mot",
+      v_nocatch: "Pas compris. Dites le mot, puis épelez-le",
       v_nomic: "Micro indisponible",
       vf_title: "La voix ne fonctionne pas",
       vf_soft: "Je n'ai pas compris votre voix plusieurs fois de suite.",
@@ -5284,19 +5288,27 @@ input {
       // "double you" is the letter w
       pairs: {},
       // two words for one letter
-      uAlias: { oo: 1, ooh: 1, ew: 1 }
+      uAlias: { oo: 1, ooh: 1, ew: 1 },
       // a recognizer often writes the letter U as one of these
+      loneWord: false,
+      // a word without its spelling is not accepted: ask the player to spell
+      trustWord: false
+      // the spoken word never overrides what was spelled
     },
     fr: {
-      names: "a:a ah|b:b be bey bee|c:c ce se ces sait|d:d de des|e:e eu eux euh heu|f:f ef eff effe|g:g ge gue|h:h hache ache ash|i:i hi|j:j ji gi|k:k ka ca kas cas kah|l:l el elle aile elles|m:m em emme aime ame|n:n en enne ene haine aine|o:o eau au haut os oh|p:p pe pet pee|q:q cu ku queue que|r:r er erre air aire ere|s:s es est esse|t:t te the tay tee|u:u hu|v:v ve vais vee|w:w doubleve doublev|x:x ix ixe iks ics|y:y igrec grec ygrec|z:z zed zede zet",
+      names: "a:a ah as|b:b be bey bee baie|c:c ce se ces ses sait|d:d de des|e:e eu eux euh heu|f:f ef eff effe|g:g ge gue|h:h hache ache ash|i:i hi|j:j ji gi|k:k ka ca kas cas kah|l:l el elle aile elles|m:m em eme emme aime ame|n:n en enne ene haine aine|o:o eau au haut os oh|p:p pe pet pee paie paix pais pays|q:q cu ku queue que|r:r er ers erre air aire ere here|s:s es est ess esse|t:t te tes tais taie the tay tee|u:u hu hue|v:v ve vais vee|w:w doubleve doublev|x:x ix ixe iks ics|y:y igrec grec ygrec|z:z zed zede zet",
       alike: ["bcdgptv", "mn", "fsx", "gj", "ka", "qu", "eu", "iy"],
       doubles: ["double", "deux"],
       // "double m" and "deux m" are mm
       w: "v",
       // "double vé" is the letter w
-      pairs: { i: { grec: "y" } },
-      // "i grec" is y
-      uAlias: {}
+      pairs: { i: { grec: "y" }, j: { ai: "g" } },
+      // "i grec" is y, "j'ai" is how "gé" is often written
+      uAlias: {},
+      /* French recognizers are good with words and poor with the names of letters ("o i r" comes back as "vos"),
+         so the word alone is enough, and a valid spoken word beats a spelling that is not a word. */
+      loneWord: true,
+      trustWord: true
     }
   };
   function build(spec) {
@@ -5350,7 +5362,7 @@ input {
     });
   }
   function requireSpelling(transcripts, l) {
-    if (words(transcripts[0] || "").length !== 1) return transcripts;
+    if (lang(l).spec.loneWord || words(transcripts[0] || "").length !== 1) return transcripts;
     return transcripts.filter(function(s) {
       return hasRealSpelling(s, l);
     });
@@ -5367,6 +5379,11 @@ input {
       });
     }
     function attempt(tk) {
+      if (tk.length === 1 && lang(l).spec.trustWord) {
+        if (!fits(tk[0].length)) return false;
+        spells.push(tk[0].split("").join(" "));
+        return true;
+      }
       const rest = tk.slice(1).join(" ");
       if (tk.length > 1 && fits(parse(rest, l).length)) {
         spoken.push(tk[0]);
@@ -5385,7 +5402,8 @@ input {
       const a = fixU(tk, 1);
       const b = fixU(tk, 0);
       if (a.join(" ") !== tk.join(" ") && attempt(a)) return;
-      if (b.join(" ") !== a.join(" ")) attempt(b);
+      if (b.join(" ") !== a.join(" ") && attempt(b)) return;
+      if (lang(l).spec.trustWord && tk.length > 1) spoken.push(tk[0]);
     });
     return { words: spoken, spells };
   }
@@ -5408,9 +5426,10 @@ input {
     const heard = spells.map(function(s) {
       return fit(parse(s, l));
     }).filter(Boolean);
-    if (!heard.length) return null;
+    const trust = lang(l).spec.trustWord;
+    if (!heard.length && !trust) return null;
     const h = heard[0];
-    if (valid.has(eff(h))) return { w: h, heard: h, eff: eff(h) };
+    if (h && valid.has(eff(h))) return { w: h, heard: h, eff: eff(h) };
     const said = spoken.map(function(s) {
       return plain(s).replace(/[^a-z]/g, "");
     }).filter(function(s) {
@@ -5418,6 +5437,7 @@ input {
         return !c || s[i] === c;
       }));
     });
+    if (!h) return said.length ? { w: said[0], heard: said[0], eff: eff(said[0]) } : null;
     const snap = said.filter(function(s) {
       return h.split("").every(function(c, i) {
         return alike(c, s[i], l);
@@ -5426,8 +5446,20 @@ input {
     if (snap) return { w: snap, heard: h, eff: eff(snap) };
     const alt = heard.filter(function(w) {
       return valid.has(eff(w));
-    })[0] || h;
-    return { w: alt, heard: h, eff: eff(alt) };
+    })[0];
+    if (alt) return { w: alt, heard: h, eff: eff(alt) };
+    if (trust && said.length) {
+      const close = function(w) {
+        return h.split("").filter(function(c, i) {
+          return alike(c, w[i], l);
+        }).length;
+      };
+      const best = said.slice().sort(function(x, y) {
+        return close(y) - close(x);
+      })[0];
+      return { w: best, heard: h, eff: eff(best) };
+    }
+    return { w: h, heard: h, eff: eff(h) };
   }
 
   // js/voice-input.js
@@ -5449,7 +5481,7 @@ input {
       const transcripts = requireSpelling(heard, game.lang);
       if (heard.length && !transcripts.length) throw "nospell";
       const x = splitVoice(transcripts, game.n, freeCount(), game.lang);
-      const r = x.spells.length && canInput() ? resolveVoice(x.words, x.spells, {
+      const r = (x.spells.length || x.words.length) && canInput() ? resolveVoice(x.words, x.spells, {
         n: game.n,
         free: freeCount(),
         locked: locked(),
@@ -5465,7 +5497,8 @@ input {
       const auto = prefs.voiceEnter || tv;
       const go = auto && (tv || !game.strict || validSet(game.lang, game.n).has(r.eff));
       toast(
-        t("v_heard") + " " + r.heard.toUpperCase().split("").join(" ") + (r.w !== r.heard ? " → " + r.w.toUpperCase() : "") + (r.eff !== r.w ? " · " + t("v_green") + " " + r.eff.toUpperCase() : "") + (auto && !go ? " · " + t("v_notsent") : ""),
+        t("v_heard") + " " + r.heard.toUpperCase().split("").join(" ") + (r.w !== r.heard ? " → " + r.w.toUpperCase() : "") + (r.eff !== r.w ? " · " + t("v_green") + " " + r.eff.toUpperCase() : "") + (validSet(game.lang, game.n).has(r.eff) ? "" : " · « " + heard[0].slice(0, 40) + " »") + // what the recognizer wrote
+        (auto && !go ? " · " + t("v_notsent") : ""),
         3200
       );
       if (go) submit();
