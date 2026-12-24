@@ -1,14 +1,30 @@
 /* Linguess service worker: cache the app shell, work offline, refresh in the background.
    Bump VERSION when you want to force every device to drop the old cache. */
-const VERSION = 'linguess-d1f3d8f4';
-const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'icon-180.png'];
+const VERSION = 'linguess-8e727411';
+const SHELL = [
+  './',
+  'index.html',
+  'manifest.webmanifest',
+  'icon-192.png',
+  'icon-512.png',
+  'icon-maskable-512.png',
+  'icon-180.png',
+];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches
+      .open(VERSION)
+      .then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
+  );
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(
-    caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim())
+    caches
+      .keys()
+      .then((ks) => Promise.all(ks.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 self.addEventListener('fetch', (e) => {
@@ -23,7 +39,10 @@ self.addEventListener('fetch', (e) => {
     caches.open(VERSION).then((cache) =>
       cache.match(req, { ignoreSearch: true }).then((hit) => {
         const net = fetch(req, ours ? { cache: 'no-cache' } : undefined)
-          .then((res) => { if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone()); return res; })
+          .then((res) => {
+            if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
+            return res;
+          })
           .catch(() => hit || (req.mode === 'navigate' ? cache.match('index.html') : undefined));
         return hit || net;
       })
