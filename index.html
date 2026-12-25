@@ -1845,7 +1845,7 @@ input {
       <button type="button" class="btn small" id="dataBtn" data-i18n="open"></button>
     </div>
     <div class="setrow" id="verRow">
-      <div class="lbl"><span data-i18n="set_version"></span><small id="verText" data-version="1.0.0" data-build="8e727411"></small></div>
+      <div class="lbl"><span data-i18n="set_version"></span><small id="verText" data-version="1.0.0" data-build="6011e8c1"></small></div>
       <button type="button" class="btn small" id="verBtn" data-i18n="ver_check" hidden></button>
     </div>
     <div class="btns"><button type="button" class="btn primary" data-close="dlgSettings" data-i18n="close"></button></div>
@@ -3979,6 +3979,12 @@ input {
   function plain(s) {
     return s.toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   }
+  /* A rough French pronunciation, only to tell words that sound alike (vert, verre, vers) from words that do not (trop, trip). */
+  function sound(s) {
+    let k = plain(s).replace(/[^a-z]/g, "");
+    k = k.replace(/ph/g, "f").replace(/qu|q|ck/g, "k").replace(/ch/g, "S").replace(/gn/g, "N").replace(/c(?=[eiy])/g, "s").replace(/c/g, "k").replace(/gu(?=[eiy])/g, "g").replace(/g(?=[eiy])/g, "j").replace(/h/g, "").replace(/ain|aim|ein|eim/g, "I").replace(/(in|im|un|um|yn|ym)(?![aeiouy])/g, "I").replace(/(an|am|en|em)(?![aeiouy])/g, "A").replace(/(on|om)(?![aeiouy])/g, "O").replace(/ai|ei|ay/g, "e").replace(/eau|au/g, "o").replace(/oi/g, "W").replace(/ou/g, "U").replace(/(.)\1+/g, "$1");
+    return k.replace(/[sxztdpg]+$/, "").replace(/e$/, "").replace(/[sxztdpg]+$/, "");
+  }
   function words(s) {
     return plain(s).replace(/[^a-z ]/g, " ").split(/\s+/).filter(Boolean);
   }
@@ -4080,7 +4086,41 @@ input {
     const trust = lang(l).spec.trustWord;
     if (!heard.length && !trust) return null;
     const h = heard[0];
-    if (h && valid.has(eff(h))) return { w: h, heard: h, eff: eff(h) };
+    const said = spoken.map(function(s) {
+      return plain(s).replace(/[^a-z]/g, "");
+    }).filter(function(s) {
+      return s.length === n && valid.has(s) && (!forced || locked2.every(function(c, i) {
+        return !c || s[i] === c;
+      }));
+    });
+    /* French: the spoken word and the spelling are both words, but not the same word and they do not sound alike
+       ("trop" said, "t r i p" heard): one of the two is a mistake, and the letters are the poorer witness.
+       Every transcript votes (a word counts double, a tie goes to the word). Words that sound alike (vert, verre)
+       are what the spelling is for, so the spelling decides. */
+    function wordOverSpelling(spelled) {
+      if (!said.length || said[0] === spelled || sound(said[0]) === sound(spelled)) return spelled;
+      const votes = /* @__PURE__ */ new Map();
+      said.forEach(function(w) {
+        votes.set(w, (votes.get(w) || 0) + 2);
+      });
+      heard.forEach(function(w) {
+        if (valid.has(eff(w))) votes.set(w, (votes.get(w) || 0) + 1);
+      });
+      let best = spelled;
+      let top = -1;
+      said.concat(heard).forEach(function(w) {
+        const v = votes.get(w) || 0;
+        if (v > top && valid.has(eff(w))) {
+          best = w;
+          top = v;
+        }
+      });
+      return best;
+    }
+    if (h && valid.has(eff(h))) {
+      const w = trust ? wordOverSpelling(h) : h;
+      return { w, heard: h, eff: eff(w) };
+    }
     function repairSpelling(letters) {
       const most = n >= 6 ? 2 : 1;
       let best = [];
@@ -4109,13 +4149,6 @@ input {
         });
       return best.length === 1 ? best[0] : null;
     }
-    const said = spoken.map(function(s) {
-      return plain(s).replace(/[^a-z]/g, "");
-    }).filter(function(s) {
-      return s.length === n && valid.has(s) && (!forced || locked2.every(function(c, i) {
-        return !c || s[i] === c;
-      }));
-    });
     if (!h) return said.length ? { w: said[0], heard: said[0], eff: eff(said[0]) } : null;
     const snap = said.filter(function(s) {
       return h.split("").every(function(c, i) {
@@ -4126,9 +4159,15 @@ input {
     const alt = heard.filter(function(w) {
       return valid.has(eff(w));
     })[0];
-    if (alt) return { w: alt, heard: h, eff: eff(alt) };
+    if (alt) {
+      const w = trust ? wordOverSpelling(alt) : alt;
+      return { w, heard: h, eff: eff(w) };
+    }
     const fixed = lang(l).spec.repair ? repairSpelling(h) : null;
-    if (fixed) return { w: fixed, heard: h, eff: eff(fixed) };
+    if (fixed) {
+      const w = trust ? wordOverSpelling(fixed) : fixed;
+      return { w, heard: h, eff: eff(w) };
+    }
     if (trust && said.length) {
       const close = function(w) {
         return h.split("").filter(function(c, i) {
@@ -4178,7 +4217,9 @@ input {
       const auto = prefs.voiceEnter || tv;
       const go = auto && (tv || !game.strict || validSet(game.lang, game.n).has(r.eff));
       toast(
-        t("v_heard") + " " + r.heard.toUpperCase().split("").join(" ") + (r.w !== r.heard ? " → " + r.w.toUpperCase() : "") + (r.eff !== r.w ? " · " + t("v_green") + " " + r.eff.toUpperCase() : "") + " · « " + heard[0].slice(0, 40) + " »" + // what the recognizer wrote, to tell a misheard word from misheard letters
+        t("v_heard") + " " + r.heard.toUpperCase().split("").join(" ") + (r.w !== r.heard ? " → " + r.w.toUpperCase() : "") + (r.eff !== r.w ? " · " + t("v_green") + " " + r.eff.toUpperCase() : "") + " · « " + heard.slice(0, 3).map(function(s) {
+          return s.slice(0, 30);
+        }).join(" | ") + " »" + // what the recognizer wrote (best three), to tell a misheard word from misheard letters
         (auto && !go ? " · " + t("v_notsent") : ""),
         3200
       );
