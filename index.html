@@ -516,6 +516,43 @@ input[type='range'] {
     Consolas,
     monospace;
 }
+.panel input[type='text'] {
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  padding: 12px 10px;
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 2px var(--line);
+  font: 600 18px/1.2 system-ui, sans-serif;
+  margin-bottom: 8px;
+}
+.vcheard {
+  text-align: center;
+  font-size: 28px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  margin: 4px 0;
+  overflow-wrap: anywhere;
+}
+.vcraw {
+  text-align: center;
+  font-size: 13px;
+  margin: 0 0 10px;
+  overflow-wrap: anywhere;
+}
+.vclbl {
+  display: block;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+#dlgVoiceCheck #vcSkip,
+#dlgVoiceCheck #vcAsk {
+  margin-top: 8px;
+}
+#vcOk {
+  width: 100%;
+}
 .panel .row2 {
   display: flex;
   gap: 8px;
@@ -1752,6 +1789,38 @@ input {
   </div>
 </div>
 
+<div class="overlay" id="dlgVoiceCheck" hidden>
+  <div class="panel" role="dialog" aria-modal="true" data-i18n-aria="vc_title">
+    <h2 id="vcTitle"></h2>
+    <p class="vcheard" id="vcHeard"></p>
+    <p class="dim vcraw" id="vcRaw"></p>
+    <div class="row2" id="vcAsk">
+      <button type="button" class="btn" id="vcNo" data-i18n="vc_no"></button>
+      <button type="button" class="btn primary" id="vcYes" data-i18n="vc_yes"></button>
+    </div>
+    <div id="vcFix" hidden>
+      <label for="vcInput" class="vclbl" data-i18n="vc_said"></label>
+      <input type="text" id="vcInput" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done">
+      <button type="button" class="btn primary" id="vcOk" data-i18n="vc_ok"></button>
+    </div>
+    <button type="button" class="btn" id="vcSkip" data-close="dlgVoiceCheck" data-i18n="vc_skip"></button>
+  </div>
+</div>
+
+<div class="overlay" id="dlgVoiceLog" hidden>
+  <div class="panel" role="dialog" aria-modal="true" data-i18n-aria="set_vlog">
+    <h2 data-i18n="set_vlog"></h2>
+    <p id="vlogInfo"></p>
+    <div class="row2">
+      <button type="button" class="btn" id="vlogCopy" data-i18n="vlog_copy"></button>
+      <button type="button" class="btn" id="vlogSave" data-i18n="data_save"></button>
+    </div>
+    <textarea id="vlogTxt" readonly spellcheck="false"></textarea>
+    <button type="button" class="btn" id="vlogClear" data-i18n="vlog_clear"></button>
+    <div class="btns"><button type="button" class="btn primary" data-close="dlgVoiceLog" data-i18n="close"></button></div>
+  </div>
+</div>
+
 <div class="overlay" id="dlgVoiceFail" hidden>
   <div class="panel" role="alertdialog" aria-modal="true" data-i18n-aria="vf_title">
     <h2 data-i18n="vf_title"></h2>
@@ -1813,6 +1882,14 @@ input {
       <button type="button" class="btn small tgl" id="voiceEnBtn" aria-pressed="false"></button>
     </div>
     <div class="setrow">
+      <div class="lbl"><span data-i18n="set_vdebug"></span><small data-i18n="set_vdebug_note"></small></div>
+      <button type="button" class="btn small tgl" id="vdebugBtn" aria-pressed="false"></button>
+    </div>
+    <div class="setrow" id="vlogRow" hidden>
+      <div class="lbl"><span data-i18n="set_vlog"></span><small id="vlogCount"></small></div>
+      <button type="button" class="btn small" id="vlogBtn" data-i18n="open"></button>
+    </div>
+    <div class="setrow">
       <div class="lbl"><span data-i18n="set_kbhints"></span><small data-i18n="set_kbhints_note"></small></div>
       <button type="button" class="btn small tgl" id="kbhBtn" aria-pressed="false"></button>
     </div>
@@ -1845,7 +1922,7 @@ input {
       <button type="button" class="btn small" id="dataBtn" data-i18n="open"></button>
     </div>
     <div class="setrow" id="verRow">
-      <div class="lbl"><span data-i18n="set_version"></span><small id="verText" data-version="1.0.0" data-build="6011e8c1"></small></div>
+      <div class="lbl"><span data-i18n="set_version"></span><small id="verText" data-version="1.0.0" data-build="5ef5c983"></small></div>
       <button type="button" class="btn small" id="verBtn" data-i18n="ver_check" hidden></button>
     </div>
     <div class="btns"><button type="button" class="btn primary" data-close="dlgSettings" data-i18n="close"></button></div>
@@ -1957,6 +2034,7 @@ input {
       vol: 0.7,
       native: false,
       voiceEnter: false,
+      vdebug: false,
       tv: false,
       tvPrev: null,
       skin: null,
@@ -2418,6 +2496,20 @@ input {
       set_suggest: "Suggest good letters",
       set_suggest_note: "Found letters appear faded; type over them or tap a tile to move the cursor",
       set_voiceenter: "Auto-enter voice guesses",
+      set_vdebug: "Voice debug",
+      set_vdebug_note: "After each voice guess, asks if it was right and keeps a log on this device",
+      set_vlog: "Voice log",
+      vlog_info: "It stays on this device: nothing is sent anywhere. Copy or save it yourself to share it.",
+      vlog_copy: "Copy the log",
+      vlog_clear: "Clear the log",
+      vlog_clear_sure: "Tap again to clear",
+      vc_title: "Was that right?",
+      vc_miss: "Not understood",
+      vc_yes: "Yes",
+      vc_no: "No",
+      vc_said: "What did you say? (the word)",
+      vc_ok: "Save",
+      vc_skip: "Skip",
       set_voiceenter_note: "Submit the row right after you speak and spell",
       tv_mode: "TV mode",
       tv_speak: "Speak",
@@ -2640,6 +2732,20 @@ input {
       set_suggest: "Suggérer les bonnes lettres",
       set_suggest_note: "Les lettres trouvées apparaissent en transparence : tapez par-dessus ou touchez une case pour y placer le curseur",
       set_voiceenter: "Validation vocale automatique",
+      set_vdebug: "Debug voix",
+      set_vdebug_note: "Après chaque essai vocal, demande si c'était bon et garde un journal sur cet appareil",
+      set_vlog: "Journal vocal",
+      vlog_info: "Il reste sur cet appareil : rien n'est envoyé. Copiez-le ou enregistrez-le vous-même pour le partager.",
+      vlog_copy: "Copier le journal",
+      vlog_clear: "Effacer le journal",
+      vlog_clear_sure: "Appuyez encore pour effacer",
+      vc_title: "C'est bon ?",
+      vc_miss: "Pas compris",
+      vc_yes: "Oui",
+      vc_no: "Non",
+      vc_said: "Qu'avez-vous dit ? (le mot)",
+      vc_ok: "Enregistrer",
+      vc_skip: "Passer",
       set_voiceenter_note: "Valide la ligne juste après l'épellation",
       tv_mode: "Mode TV",
       tv_speak: "Parler",
@@ -4186,6 +4292,9 @@ input {
   var busy = false;
   var misses = 0;
   var reasked = false;
+  var lastHeard = null;
+  var lastX = null;
+  var pending = null;
   function micOn(on) {
     micBtn.classList.toggle("on", on);
     tvMic.classList.toggle("on", on);
@@ -4197,10 +4306,14 @@ input {
     pauseTimer();
     toast(t("v_prompt"), 9e3);
     let again = false;
+    lastHeard = null;
+    lastX = null;
     Voice.listen(game.lang).then(function(heard) {
+      lastHeard = heard;
       const transcripts = requireSpelling(heard, game.lang);
       if (heard.length && !transcripts.length) throw "nospell";
       const x = splitVoice(transcripts, game.n, freeCount(), game.lang);
+      lastX = x;
       const r = (x.spells.length || x.words.length) && canInput() ? resolveVoice(x.words, x.spells, {
         n: game.n,
         free: freeCount(),
@@ -4223,8 +4336,10 @@ input {
         (auto && !go ? " · " + t("v_notsent") : ""),
         3200
       );
-      if (go) submit();
+      if (prefs.vdebug) askVerdict(heard, x, r, go);
+      else if (go) submit();
     }).catch(function(e) {
+      if (prefs.vdebug) debugMiss(e);
       if (e === "nospell") {
         toast(t("v_spell"), 2600);
         again = !reasked;
@@ -4241,8 +4356,201 @@ input {
     }).then(function() {
       busy = false;
       micOn(false);
-      if (game && !game.over && !lock && !paused && $("#dlgVoiceFail").hidden) startTimer();
+      if (game && !game.over && !lock && !paused && $("#dlgVoiceFail").hidden && $("#dlgVoiceCheck").hidden) startTimer();
       if (again) setTimeout(listenGuess, 450);
+    });
+  }
+  var VLOG_KEY = "lingo.voicelog";
+  var VLOG_MAX = 300;
+  var vlogTimer = 0;
+  function vlogList() {
+    const l = store.get(VLOG_KEY, []);
+    return Array.isArray(l) ? l : [];
+  }
+  function vlogAdd(entry) {
+    const list = vlogList();
+    const b = runningBuild();
+    list.push(Object.assign({
+      t: (/* @__PURE__ */ new Date()).toISOString(),
+      build: b.version + "+" + b.build,
+      where: runningIn(),
+      engine: nativePlugin() ? "native" : "web",
+      lang: game.lang,
+      n: game.n,
+      locked: locked().map(function(c) {
+        return c || "_";
+      }).join("")
+    }, entry));
+    while (list.length > VLOG_MAX) list.shift();
+    store.set(VLOG_KEY, list);
+    paintVlog();
+  }
+  function vlogText() {
+    const b = runningBuild();
+    const head = JSON.stringify({
+      linguess: "voice-log",
+      version: b.version,
+      build: b.build,
+      where: runningIn(),
+      exported: (/* @__PURE__ */ new Date()).toISOString()
+    });
+    return head.slice(0, -1) + ',"entries":[\n' + vlogList().map(function(e) {
+      return JSON.stringify(e);
+    }).join(",\n") + "\n]}";
+  }
+  function paintVlog() {
+    $("#vlogRow").hidden = !prefs.vdebug;
+    const l = vlogList();
+    const good = l.filter(function(e) {
+      return e.ok === true;
+    }).length;
+    const bad = l.filter(function(e) {
+      return e.ok === false;
+    }).length;
+    $("#vlogCount").textContent = l.length + " · ✓ " + good + " · ✗ " + bad;
+  }
+  function vcShow(asking) {
+    $("#vcAsk").hidden = !asking;
+    $("#vcFix").hidden = asking;
+    $("#vcInput").value = "";
+    if (!asking) setTimeout(function() {
+      $("#vcInput").focus();
+    }, 60);
+  }
+  function askVerdict(heard, x, r, go) {
+    pending = { heard, x, r, go, miss: null };
+    $("#vcTitle").textContent = t("vc_title");
+    $("#vcHeard").textContent = r.heard.toUpperCase().split("").join(" ") + (r.w !== r.heard ? " → " + r.w.toUpperCase() : "");
+    $("#vcRaw").textContent = "« " + heard.slice(0, 3).join(" | ") + " »";
+    vcShow(true);
+    openDlg("dlgVoiceCheck");
+  }
+  function askMiss(heard, x, why) {
+    pending = { heard, x, r: null, go: false, miss: why };
+    $("#vcTitle").textContent = t("vc_miss");
+    $("#vcHeard").textContent = "";
+    $("#vcRaw").textContent = "« " + heard.slice(0, 3).join(" | ") + " »";
+    vcShow(false);
+    openDlg("dlgVoiceCheck");
+  }
+  function debugMiss(e) {
+    const heard = lastHeard || [];
+    if (e === "none" && heard.length && !tvKb()) {
+      askMiss(heard, lastX, e);
+      return;
+    }
+    vlogAdd({
+      heard: heard.slice(0, 10),
+      words: lastX ? lastX.words : [],
+      spells: lastX ? lastX.spells : [],
+      w: null,
+      ok: false,
+      miss: e === "nospell" || e === "none" ? e : "error",
+      error: e === "nospell" || e === "none" ? void 0 : String(e && e.message || e)
+    });
+  }
+  function finishCheck(verdict, said) {
+    const c = pending;
+    pending = null;
+    closeDlg("dlgVoiceCheck");
+    if (!c || !game) return;
+    const e = {
+      heard: c.heard.slice(0, 10),
+      words: c.x ? c.x.words : [],
+      spells: c.x ? c.x.spells : [],
+      w: c.r ? c.r.w : null,
+      ok: verdict
+    };
+    if (c.r) {
+      e.letters = c.r.heard;
+      e.eff = c.r.eff;
+    }
+    if (c.miss) e.miss = c.miss;
+    if (said) e.said = said;
+    vlogAdd(e);
+    let go = c.go;
+    if (verdict === false) {
+      go = false;
+      if (said && plain(said).replace(/[^a-z]/g, "").length === game.n) feedText(said);
+    }
+    if (go && game && !game.over) submit();
+    if (game && !game.over && !lock && !paused && $("#dlgVoiceFail").hidden) startTimer();
+  }
+  function vlogSave() {
+    if (!prefs.vdebug) return;
+    try {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([vlogText()], { type: "application/json" }));
+      a.download = "linguess-voice-log.json";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    } catch (e) {
+      $("#vlogTxt").value = vlogText();
+      copyText($("#vlogTxt").value);
+    }
+  }
+  function vlogClearLabel(sure) {
+    $("#vlogClear").textContent = t(sure ? "vlog_clear_sure" : "vlog_clear");
+  }
+  function initVoiceDebug() {
+    $("#vdebugBtn").addEventListener("click", function() {
+      prefs.vdebug = !prefs.vdebug;
+      savePrefs();
+      renderMenu();
+    });
+    $("#vlogBtn").addEventListener("click", function() {
+      if (!prefs.vdebug) return;
+      $("#vlogTxt").value = "";
+      $("#vlogInfo").textContent = t("vlog_info");
+      vlogClearLabel(false);
+      closeDlg("dlgSettings");
+      openDlg("dlgVoiceLog");
+    });
+    $("#dlgVoiceLog [data-close]").addEventListener("click", function() {
+      openDlg("dlgSettings");
+    });
+    $("#vlogCopy").addEventListener("click", function() {
+      if (!prefs.vdebug) return;
+      const tx = vlogText();
+      $("#vlogTxt").value = tx;
+      copyText(tx);
+    });
+    $("#vlogSave").addEventListener("click", vlogSave);
+    $("#vlogClear").addEventListener("click", function() {
+      if (!vlogTimer) {
+        vlogClearLabel(true);
+        vlogTimer = setTimeout(function() {
+          vlogTimer = 0;
+          vlogClearLabel(false);
+        }, 3e3);
+        return;
+      }
+      clearTimeout(vlogTimer);
+      vlogTimer = 0;
+      vlogClearLabel(false);
+      store.del(VLOG_KEY);
+      $("#vlogTxt").value = "";
+      paintVlog();
+    });
+    $("#vcYes").addEventListener("click", function() {
+      finishCheck(true, "");
+    });
+    $("#vcNo").addEventListener("click", function() {
+      vcShow(false);
+    });
+    $("#vcOk").addEventListener("click", function() {
+      finishCheck(false, $("#vcInput").value.trim().slice(0, 40));
+    });
+    $("#vcInput").addEventListener("keydown", function(e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        e.stopPropagation();
+        finishCheck(false, this.value.trim().slice(0, 40));
+      }
+    });
+    $("#vcSkip").addEventListener("click", function() {
+      finishCheck(null, "");
     });
   }
   function voiceFailed(soft) {
@@ -4275,6 +4583,7 @@ input {
     toast(t(!prefs.tv ? "tv_off" : Voice.ok ? "tv_on" : "tv_on_kb"), 3200);
   }
   function initVoice() {
+    initVoiceDebug();
     micBtn.addEventListener("click", listenGuess);
     tvMic.addEventListener("click", listenGuess);
     $("#voiceEnBtn").addEventListener("click", function() {
@@ -4486,6 +4795,8 @@ input {
     tgl("#rmBtn", prefs.rm);
     tgl("#sugBtn", prefs.suggest);
     tgl("#voiceEnBtn", prefs.voiceEnter);
+    tgl("#vdebugBtn", prefs.vdebug);
+    paintVlog();
     tgl("#hapBtn", prefs.haptics && canBuzz());
     $("#hapBtn").disabled = !canBuzz();
     $("#hapNote").textContent = canBuzz() ? t("set_haptics_note") : t("set_haptics_na");
