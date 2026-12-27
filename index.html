@@ -1922,7 +1922,7 @@ input {
       <button type="button" class="btn small" id="dataBtn" data-i18n="open"></button>
     </div>
     <div class="setrow" id="verRow">
-      <div class="lbl"><span data-i18n="set_version"></span><small id="verText" data-version="1.0.0" data-build="5ef5c983"></small></div>
+      <div class="lbl"><span data-i18n="set_version"></span><small id="verText" data-version="1.0.0" data-build="62f36963"></small></div>
       <button type="button" class="btn small" id="verBtn" data-i18n="ver_check" hidden></button>
     </div>
     <div class="btns"><button type="button" class="btn primary" data-close="dlgSettings" data-i18n="close"></button></div>
@@ -3386,8 +3386,14 @@ input {
         r.interimResults = false;
         r.onresult = function(e) {
           const a = [];
-          for (let i = 0; i < e.results[0].length; i++) a.push(e.results[0][i].transcript);
-          res(clean(a));
+          const c = [];
+          for (let i = 0; i < e.results[0].length; i++) {
+            a.push(e.results[0][i].transcript);
+            c.push(e.results[0][i].confidence);
+          }
+          const out = clean(a);
+          out.conf = c;
+          res(out);
         };
         r.onerror = function(e) {
           rej(e.error);
@@ -4091,6 +4097,43 @@ input {
     k = k.replace(/ph/g, "f").replace(/qu|q|ck/g, "k").replace(/ch/g, "S").replace(/gn/g, "N").replace(/c(?=[eiy])/g, "s").replace(/c/g, "k").replace(/gu(?=[eiy])/g, "g").replace(/g(?=[eiy])/g, "j").replace(/h/g, "").replace(/ain|aim|ein|eim/g, "I").replace(/(in|im|un|um|yn|ym)(?![aeiouy])/g, "I").replace(/(an|am|en|em)(?![aeiouy])/g, "A").replace(/(on|om)(?![aeiouy])/g, "O").replace(/ai|ei|ay/g, "e").replace(/eau|au/g, "o").replace(/oi/g, "W").replace(/ou/g, "U").replace(/(.)\1+/g, "$1");
     return k.replace(/[sxztdpg]+$/, "").replace(/e$/, "").replace(/[sxztdpg]+$/, "");
   }
+  function levenshtein(a, b) {
+    let prev = [];
+    for (let j = 0; j <= b.length; j++) prev.push(j);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i];
+      for (let j = 1; j <= b.length; j++) cur.push(Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)));
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  /* The recognizer writes the word it knows best: "tiens" or "tenue" for what was said, "tien" or "tenu" (same sound,
+     one silent letter more, so one letter too long for the board). These are the valid words of the board's length
+     that sound like a spoken word which is not itself one of them, the closest spelling first. */
+  var soundIndexes = /* @__PURE__ */ new WeakMap();
+  function soundsLike(spoken, ctx) {
+    const { n, locked, valid, forced } = ctx;
+    const p = plain(spoken).replace(/[^a-z]/g, "");
+    if (!p || Math.abs(p.length - n) > 2 || p.length === n && valid.has(p)) return [];
+    let idx = soundIndexes.get(valid);
+    if (!idx) {
+      idx = /* @__PURE__ */ new Map();
+      valid.forEach(function(w) {
+        if (w.length !== n) return;
+        const k = sound(w);
+        if (!idx.has(k)) idx.set(k, []);
+        idx.get(k).push(w);
+      });
+      soundIndexes.set(valid, idx);
+    }
+    return (idx.get(sound(p)) || []).filter(function(w) {
+      return !forced || locked.every(function(c, i) {
+        return !c || w[i] === c;
+      });
+    }).sort(function(a, b) {
+      return levenshtein(a, p) - levenshtein(b, p) || (p.indexOf(b) === 0) - (p.indexOf(a) === 0) || (a < b ? -1 : 1);
+    });
+  }
   function words(s) {
     return plain(s).replace(/[^a-z ]/g, " ").split(/\s+/).filter(Boolean);
   }
@@ -4166,7 +4209,7 @@ input {
       const b = fixU(tk, 0);
       if (a.join(" ") !== tk.join(" ") && attempt(a)) return;
       if (b.join(" ") !== a.join(" ") && attempt(b)) return;
-      if (lang(l).spec.trustWord && tk.length > 1) spoken.push(tk[0]);
+      if (lang(l).spec.trustWord) spoken.push(tk[0]);
     });
     return { words: spoken, spells };
   }
@@ -4198,6 +4241,11 @@ input {
       return s.length === n && valid.has(s) && (!forced || locked2.every(function(c, i) {
         return !c || s[i] === c;
       }));
+    });
+    if (trust) spoken.forEach(function(s) {
+      soundsLike(s, ctx).forEach(function(w) {
+        if (said.indexOf(w) < 0) said.push(w);
+      });
     });
     /* French: the spoken word and the spelling are both words, but not the same word and they do not sound alike
        ("trop" said, "t r i p" heard): one of the two is a mistake, and the letters are the poorer witness.
@@ -4385,6 +4433,31 @@ input {
     store.set(VLOG_KEY, list);
     paintVlog();
   }
+  /* What the log keeps of one attempt: every reading the recognizer gave (with its confidence), how the spelled part was
+     turned into letters, the rough pronunciation of the spoken words and the dictionary words that sound like them. */
+  function vlogParts(heard, x) {
+    const e = { heard: heard.slice(0, 10) };
+    if (heard.conf && heard.conf.some(isFinite) && heard.conf.some(Boolean)) e.conf = heard.conf.slice(0, 10).map(function(c) {
+      return Math.round(c * 100) / 100;
+    });
+    if (!x) return e;
+    e.words = x.words;
+    e.spells = x.spells;
+    e.read = x.spells.map(function(s) {
+      return parse(s, game.lang).join("");
+    });
+    if (game.lang === "fr") {
+      e.snd = x.words.map(sound);
+      const ctx = { n: game.n, locked: locked(), valid: validSet(game.lang, game.n), forced: !prefs.suggest };
+      const like = {};
+      x.words.forEach(function(w) {
+        const l = soundsLike(w, ctx);
+        if (l.length) like[w] = l.slice(0, 6);
+      });
+      if (Object.keys(like).length) e.like = like;
+    }
+    return e;
+  }
   function vlogText() {
     const b = runningBuild();
     const head = JSON.stringify({
@@ -4439,28 +4512,22 @@ input {
       askMiss(heard, lastX, e);
       return;
     }
-    vlogAdd({
-      heard: heard.slice(0, 10),
-      words: lastX ? lastX.words : [],
-      spells: lastX ? lastX.spells : [],
+    vlogAdd(Object.assign(vlogParts(heard, lastX), {
       w: null,
       ok: false,
       miss: e === "nospell" || e === "none" ? e : "error",
       error: e === "nospell" || e === "none" ? void 0 : String(e && e.message || e)
-    });
+    }));
   }
   function finishCheck(verdict, said) {
     const c = pending;
     pending = null;
     closeDlg("dlgVoiceCheck");
     if (!c || !game) return;
-    const e = {
-      heard: c.heard.slice(0, 10),
-      words: c.x ? c.x.words : [],
-      spells: c.x ? c.x.spells : [],
+    const e = Object.assign(vlogParts(c.heard, c.x), {
       w: c.r ? c.r.w : null,
       ok: verdict
-    };
+    });
     if (c.r) {
       e.letters = c.r.heard;
       e.eff = c.r.eff;

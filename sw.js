@@ -1,6 +1,6 @@
 /* Linguess service worker: cache the app shell, work offline, refresh in the background.
    Bump VERSION when you want to force every device to drop the old cache. */
-const VERSION = 'linguess-5ef5c983';
+const VERSION = 'linguess-62f36963';
 const SHELL = [
   './',
   'index.html',
