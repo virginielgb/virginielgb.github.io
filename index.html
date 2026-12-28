@@ -1135,6 +1135,13 @@ input {
   font: 400 22px/1 var(--font-display);
   cursor: pointer;
 }
+#tvMic {
+  font-size: clamp(17px, 5.6vw, 22px);
+}
+#tvMic span {
+  text-align: center;
+  text-wrap: balance;
+}
 #tvMic.on {
   background: var(--accent-ink);
   color: var(--accent);
@@ -1931,7 +1938,7 @@ input {
       <button type="button" class="btn small" id="dataBtn" data-i18n="open"></button>
     </div>
     <div class="setrow" id="verRow">
-      <div class="lbl"><span data-i18n="set_version"></span><small id="verText" data-version="1.0.0" data-build="60348a2a"></small></div>
+      <div class="lbl"><span data-i18n="set_version"></span><small id="verText" data-version="1.0.0" data-build="6e6f7428"></small></div>
       <button type="button" class="btn small" id="verBtn" data-i18n="ver_check" hidden></button>
     </div>
     <div class="btns"><button type="button" class="btn primary" data-close="dlgSettings" data-i18n="close"></button></div>
@@ -2521,7 +2528,9 @@ input {
       vc_skip: "Skip",
       set_voiceenter_note: "Submit the row right after you speak and spell",
       tv_mode: "TV mode",
-      tv_speak: "Speak",
+      tv_speak: "Tap to speak",
+      tv_click: "Click to speak",
+      tv_now: "Speak now…",
       tv_off: "TV mode off",
       tv_on: "TV mode on · 10 s, Easy, first letter given, voice only",
       tv_on_kb: "TV mode on · keyboard stays: voice needs a microphone and speech recognition",
@@ -2757,7 +2766,9 @@ input {
       vc_skip: "Passer",
       set_voiceenter_note: "Valide la ligne juste après l'épellation",
       tv_mode: "Mode TV",
-      tv_speak: "Parler",
+      tv_speak: "Touchez pour parler",
+      tv_click: "Cliquez pour parler",
+      tv_now: "Parlez…",
       tv_off: "Mode TV désactivé",
       tv_on: "Mode TV activé · 10 s, Facile, première lettre donnée, voix seule",
       tv_on_kb: "Mode TV activé · le clavier reste : la voix demande un micro et la reconnaissance vocale",
@@ -3379,10 +3390,11 @@ input {
         return String(s).toLowerCase();
       });
     }
-    function listen(lang2) {
+    function listen(lang2, ready) {
       const tag = lang2 === "fr" ? "fr-FR" : "en-US";
       if (plug) {
         return plug.requestPermissions().then(function() {
+          if (ready) ready();
           return plug.start({ language: tag, maxResults: 5, partialResults: false, popup: false });
         }).then(function(r) {
           return clean(r && r.matches);
@@ -3393,6 +3405,9 @@ input {
         r.lang = tag;
         r.maxAlternatives = 10;
         r.interimResults = false;
+        r.onaudiostart = function() {
+          if (ready) ready();
+        };
         r.onresult = function(e) {
           const a = [];
           const c = [];
@@ -3423,6 +3438,7 @@ input {
     const tv = tvKb();
     micBtn.hidden = !can || tv;
     tvMic.hidden = !tv;
+    if (!tvMic.classList.contains("on")) tvLabel(false);
   }
 
   // js/phone-keyboard.js
@@ -4356,6 +4372,14 @@ input {
   function micOn(on) {
     micBtn.classList.toggle("on", on);
     tvMic.classList.toggle("on", on);
+    if (!on) tvLabel(false);
+  }
+  function tvLabel(listening) {
+    const sp = tvMic.querySelector("span");
+    const touch = !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+    const k = listening ? "tv_now" : touch ? "tv_speak" : "tv_click";
+    sp.setAttribute("data-i18n", k);
+    sp.textContent = t(k);
   }
   function listenGuess() {
     if (busy || !canInput()) return;
@@ -4366,7 +4390,9 @@ input {
     let again = false;
     lastHeard = null;
     lastX = null;
-    Voice.listen(game.lang).then(function(heard) {
+    Voice.listen(game.lang, function() {
+      if (busy) tvLabel(true);
+    }).then(function(heard) {
       lastHeard = heard;
       const transcripts = requireSpelling(heard, game.lang);
       if (heard.length && !transcripts.length) throw "nospell";
