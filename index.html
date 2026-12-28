@@ -1922,7 +1922,7 @@ input {
       <button type="button" class="btn small" id="dataBtn" data-i18n="open"></button>
     </div>
     <div class="setrow" id="verRow">
-      <div class="lbl"><span data-i18n="set_version"></span><small id="verText" data-version="1.0.0" data-build="62f36963"></small></div>
+      <div class="lbl"><span data-i18n="set_version"></span><small id="verText" data-version="1.0.0" data-build="95c9f0ef"></small></div>
       <button type="button" class="btn small" id="verBtn" data-i18n="ver_check" hidden></button>
     </div>
     <div class="btns"><button type="button" class="btn primary" data-close="dlgSettings" data-i18n="close"></button></div>
@@ -4114,7 +4114,7 @@ input {
   function soundsLike(spoken, ctx) {
     const { n, locked, valid, forced } = ctx;
     const p = plain(spoken).replace(/[^a-z]/g, "");
-    if (!p || Math.abs(p.length - n) > 2 || p.length === n && valid.has(p)) return [];
+    if (!p || p.length < n || p.length - n > 2 || p.length === n && valid.has(p)) return [];
     let idx = soundIndexes.get(valid);
     if (!idx) {
       idx = /* @__PURE__ */ new Map();
@@ -4186,12 +4186,13 @@ input {
     }
     function attempt(tk) {
       if (tk.length === 1 && lang(l).spec.trustWord) {
-        if (!fits(tk[0].length)) return false;
+        if (tk[0].length !== n) return false;
         spells.push(tk[0].split("").join(" "));
         return true;
       }
       const rest = tk.slice(1).join(" ");
-      if (tk.length > 1 && fits(parse(rest, l).length)) {
+      const tooShort = lang(l).spec.trustWord && tk[0].length < n && parse(tk[0], l).length !== 1;
+      if (tk.length > 1 && !tooShort && fits(parse(rest, l).length)) {
         spoken.push(tk[0]);
         spells.push(rest);
         return true;
@@ -4538,7 +4539,16 @@ input {
     let go = c.go;
     if (verdict === false) {
       go = false;
-      if (said && plain(said).replace(/[^a-z]/g, "").length === game.n) feedText(said);
+      const w = said ? plain(said).replace(/[^a-z]/g, "") : "";
+      if (w.length === game.n) {
+        feedText(said);
+        const L = locked();
+        const eff = w.split("").map(function(ch, i) {
+          return L[i] || ch;
+        }).join("");
+        const tv = tvKb();
+        go = (prefs.voiceEnter || tv) && (tv || !game.strict || validSet(game.lang, game.n).has(eff));
+      }
     }
     if (go && game && !game.over) submit();
     if (game && !game.over && !lock && !paused && $("#dlgVoiceFail").hidden) startTimer();
