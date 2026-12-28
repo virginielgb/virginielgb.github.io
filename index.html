@@ -746,6 +746,14 @@ button:focus-visible {
   grid-auto-flow: row;
   grid-template-columns: 1fr 1fr;
 }
+#segSkin {
+  display: flex;
+  flex-wrap: wrap;
+}
+#segSkin button {
+  flex: 1 1 0;
+  min-width: max-content;
+}
 .seg button small {
   display: block;
   margin-top: 4px;
@@ -1392,6 +1400,7 @@ input {
   max-width: 380px;
   max-height: 100%;
   overflow-y: auto;
+  overflow-x: hidden;
   background: var(--surface);
   border-radius: 18px;
   padding: 22px 20px;
@@ -1922,7 +1931,7 @@ input {
       <button type="button" class="btn small" id="dataBtn" data-i18n="open"></button>
     </div>
     <div class="setrow" id="verRow">
-      <div class="lbl"><span data-i18n="set_version"></span><small id="verText" data-version="1.0.0" data-build="95c9f0ef"></small></div>
+      <div class="lbl"><span data-i18n="set_version"></span><small id="verText" data-version="1.0.0" data-build="60348a2a"></small></div>
       <button type="button" class="btn small" id="verBtn" data-i18n="ver_check" hidden></button>
     </div>
     <div class="btns"><button type="button" class="btn primary" data-close="dlgSettings" data-i18n="close"></button></div>
@@ -2753,7 +2762,7 @@ input {
       tv_on: "Mode TV activé · 10 s, Facile, première lettre donnée, voix seule",
       tv_on_kb: "Mode TV activé · le clavier reste : la voix demande un micro et la reconnaissance vocale",
       mic_aria: "Dire sa proposition",
-      v_prompt: "Dites le mot (puis épelez-le si besoin)…",
+      v_prompt: "Dites le mot, puis épelez-le…",
       v_spell: "Dites le mot, puis épelez-le",
       v_heard: "Entendu",
       v_green: "les lettres vertes restent :",
