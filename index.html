@@ -1938,7 +1938,7 @@ input {
       <button type="button" class="btn small" id="dataBtn" data-i18n="open"></button>
     </div>
     <div class="setrow" id="verRow">
-      <div class="lbl"><span data-i18n="set_version"></span><small id="verText" data-version="1.0.0" data-build="0a19a750"></small></div>
+      <div class="lbl"><span data-i18n="set_version"></span><small id="verText" data-version="1.0.0" data-build="0142c71b"></small></div>
       <button type="button" class="btn small" id="verBtn" data-i18n="ver_check" hidden></button>
     </div>
     <div class="btns"><button type="button" class="btn primary" data-close="dlgSettings" data-i18n="close"></button></div>
@@ -4553,7 +4553,7 @@ input {
   function askVerdict(heard, x, r, go) {
     pending = { heard, x, r, go, miss: null };
     $("#vcTitle").textContent = t("vc_title");
-    $("#vcHeard").textContent = r.heard.toUpperCase().split("").join(" ") + (r.w !== r.heard ? " → " + r.w.toUpperCase() : "");
+    $("#vcHeard").textContent = r.heard.toUpperCase().split("").join(" ") + (r.w !== r.heard ? " → " + r.w.toUpperCase() : "") + (r.eff !== r.w ? " · " + t("v_green") + " " + r.eff.toUpperCase() : "");
     $("#vcRaw").textContent = "« " + heard.slice(0, 3).join(" | ") + " »";
     vcShow(true);
     openDlg("dlgVoiceCheck");
