@@ -1938,7 +1938,7 @@ input {
       <button type="button" class="btn small" id="dataBtn" data-i18n="open"></button>
     </div>
     <div class="setrow" id="verRow">
-      <div class="lbl"><span data-i18n="set_version"></span><small id="verText" data-version="1.0.0" data-build="6e6f7428"></small></div>
+      <div class="lbl"><span data-i18n="set_version"></span><small id="verText" data-version="1.0.0" data-build="cf41671f"></small></div>
       <button type="button" class="btn small" id="verBtn" data-i18n="ver_check" hidden></button>
     </div>
     <div class="btns"><button type="button" class="btn primary" data-close="dlgSettings" data-i18n="close"></button></div>
@@ -4216,7 +4216,7 @@ input {
         return true;
       }
       const rest = tk.slice(1).join(" ");
-      const tooShort = lang(l).spec.trustWord && tk[0].length < n && parse(tk[0], l).length !== 1;
+      const tooShort = lang(l).spec.trustWord && tk[0].length < n && parse(tk[0], l).length !== 1 && parse(rest, l).length !== n;
       if (tk.length > 1 && !tooShort && fits(parse(rest, l).length)) {
         spoken.push(tk[0]);
         spells.push(rest);
@@ -4347,6 +4347,28 @@ input {
     if (fixed) {
       const w = trust ? wordOverSpelling(fixed) : fixed;
       return { w, heard: h, eff: eff(w) };
+    }
+    if (trust && !said.length) {
+      const said2 = spoken.map(function(s) {
+        return plain(s).replace(/[^a-z]/g, "");
+      }).filter(Boolean);
+      const forms = spells.map(function(s) {
+        return parse(s, l).join("");
+      }).concat(heard);
+      const near = [];
+      if (!forms.some(function(f) {
+        return said2.indexOf(f) >= 0;
+      })) valid.forEach(function(w) {
+        if (w.length !== n || forced && !locked2.every(function(c, i) {
+          return !c || w[i] === c;
+        })) return;
+        if (said2.some(function(x) {
+          return Math.abs(x.length - n) <= 1 && levenshtein(x, w) <= 1;
+        }) && forms.some(function(f) {
+          return levenshtein(f, w) <= 1;
+        })) near.push(w);
+      });
+      if (near.length === 1) return { w: near[0], heard: h, eff: eff(near[0]) };
     }
     if (trust && said.length) {
       const close = function(w) {
